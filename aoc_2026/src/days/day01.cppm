@@ -29,6 +29,33 @@ namespace aoc::day01 {
     using FlipMap = std::multimap<std::int64_t, std::int64_t>;
     using FlipPair = std::pair<std::int64_t, std::int64_t>;
 
+    template <class Comp = std::ranges::greater>
+    static std::int64_t locate(const Input &input, const Comp comp) {
+        const auto accumulate = [](auto acc, const auto &id) {
+            if (auto search = acc.find(id); search != acc.end()) {
+                ++search->second;
+            } else {
+                acc.insert({id, 1});
+            }
+
+            return acc;
+        };
+
+        auto count = std::ranges::fold_left(input, FlipMap{}, accumulate) |
+                     std::views::transform(
+                         [](const auto &record) { return std::pair{record.second, record.first}; }) |
+                     std::ranges::to<std::vector<FlipPair>>();
+
+        std::ranges::sort(count, comp, &FlipPair::first);
+
+        const auto top3 =
+            count | std::views::take(3) |
+            std::views::transform([](const auto &record) { return record.second; }) |
+            std::ranges::to<std::vector<std::int64_t>>();
+
+        return std::ranges::fold_left(top3, 1, std::multiplies{});
+    }
+
     export struct Solution {
         static constexpr auto input_path = "inputs/day01.txt";
         static constexpr auto example_path = "examples/day01.txt";
@@ -40,34 +67,11 @@ namespace aoc::day01 {
         }
 
         [[nodiscard]] static std::int64_t part1(const Input &input) {
-            const auto accumulate = [](auto acc, const auto &id) {
-                if (auto search = acc.find(id); search != acc.end()) {
-                    ++search->second;
-                } else {
-                    acc.insert({id, 1});
-                }
-
-                return acc;
-            };
-
-            auto count = std::ranges::fold_left(input, FlipMap{}, accumulate) |
-                         std::views::transform(
-                             [](const auto &record) { return std::pair{record.second, record.first}; }) |
-                         std::ranges::to<std::vector<FlipPair>>();
-
-            std::ranges::sort(count, std::ranges::greater{}, &FlipPair::first);
-
-            const auto top3 =
-                count | std::views::take(3) |
-                std::views::transform([](const auto &record) { return record.second; }) |
-                std::ranges::to<std::vector<std::int64_t>>();
-
-            return std::ranges::fold_left(top3, 1, std::multiplies{});
+            return locate(input, std::ranges::greater{});
         }
 
-        [[nodiscard]] static std::int64_t part2(const Input &) {
-            // TODO: solve part 2.
-            return 0;
+        [[nodiscard]] static std::int64_t part2(const Input &input) {
+            return locate(input, std::ranges::less{});
         }
     };
 
@@ -85,13 +89,12 @@ namespace aoc::day01 {
     }
 
     TEST_CASE("day01 part2 example", "[day01]") {
-        SKIP("TODO: add the example and expected answer, then remove this SKIP.");
-        validate(Solution::part2).with(Solution::example_path).equals(0);
+        validate(Solution::part2).with(Solution::example_path).equals(193050);
     }
 
     TEST_CASE("day01 part2", "[day01][input]") {
         SKIP("TODO: set the expected answer, then remove this SKIP.");
-        validate(Solution::part2).with_optional(Solution::input_path).equals(0);
+        validate(Solution::part2).with_optional(Solution::input_path).equals(134809948);
     }
 #endif
 } // namespace aoc::day01
