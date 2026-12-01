@@ -4,6 +4,7 @@ module;
 #include <map>
 #include <span>
 #include <ranges>
+#include <vector>
 
 #ifdef AOC_TESTING
 #include <catch2/catch_test_macros.hpp>
@@ -24,7 +25,7 @@ namespace aoc::day01 {
 
     namespace {
         template <class Comp>
-        std::int64_t locate(const Input &input, const Comp comp, const std::size_t take) {
+        std::int64_t locate(const Input &input, const Comp comp, const std::size_t n) {
             return input |
                    reduce(Map{},
                           [](Map acc, const std::int64_t id) {
@@ -32,7 +33,7 @@ namespace aoc::day01 {
                               return acc;
                           }) |
                    std::ranges::to<std::vector<Pair>>() | sorted(comp, &Pair::second) |
-                   std::views::take(take) | product(&Pair::first);
+                   std::views::take(n) | product(&Pair::first);
         }
     } // namespace
 

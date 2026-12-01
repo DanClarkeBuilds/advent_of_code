@@ -45,13 +45,18 @@ export namespace aoc {
             return 1;
         }
 
+        std::println("Advent of Code {} - Day {}", year, day);
+
+        const auto start = std::chrono::steady_clock::now();
         auto input = Day::parse(*lines);
         if (!input) {
             std::println(stderr, "{}: {}", path, input.error());
             return 1;
         }
+        const auto elapsed =
+            std::chrono::duration<double, std::micro>(std::chrono::steady_clock::now() - start);
+        std::println("Parsed: ({:.1f} us)", elapsed.count());
 
-        std::println("Advent of Code {} - Day {}", year, day);
         run_part(1, [&] { return Day::part1(*input); });
         run_part(2, [&] { return Day::part2(*input); });
         return 0;

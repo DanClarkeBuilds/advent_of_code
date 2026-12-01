@@ -24,7 +24,7 @@ export namespace aoc {
     };
 
     template <class Comp = std::ranges::less, class Proj = std::identity>
-       struct sorted : std::ranges::range_adaptor_closure<sorted<Comp, Proj>> {
+    struct sorted : std::ranges::range_adaptor_closure<sorted<Comp, Proj>> {
         Comp comparator;
         Proj projection;
 
@@ -39,7 +39,7 @@ export namespace aoc {
     };
 
     template <class Proj = std::identity>
-        struct product : std::ranges::range_adaptor_closure<product<Proj>> {
+    struct product : std::ranges::range_adaptor_closure<product<Proj>> {
         Proj projection;
 
         explicit constexpr product(Proj proj = {}) : projection(proj) {}
@@ -49,4 +49,4 @@ export namespace aoc {
                    reduce(std::int64_t{1}, std::multiplies<std::int64_t>{});
         }
     };
-}
+} // namespace aoc
