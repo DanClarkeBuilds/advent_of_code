@@ -2,17 +2,12 @@ module;
 
 #include <algorithm>
 #include <expected>
+#include <functional>
 #include <map>
 #include <ranges>
 #include <span>
 #include <string>
 #include <vector>
-
-#include <__ranges/transform_view.h>
-#include <lexy/action/parse.hpp>
-#include <lexy/callback.hpp>
-#include <lexy/dsl.hpp>
-#include <lexy/input/string_input.hpp>
 
 #ifdef AOC_TESTING
 #include <catch2/catch_test_macros.hpp>
@@ -26,35 +21,62 @@ import aoc.test;
 
 namespace aoc::day01 {
     using Input = std::vector<std::int64_t>;
-    using FlipMap = std::multimap<std::int64_t, std::int64_t>;
+    using FlipMap = std::map<std::int64_t, std::int64_t>;
     using FlipPair = std::pair<std::int64_t, std::int64_t>;
 
-    static FlipMap accumulate(FlipMap acc, const std::int64_t &id) {
-        if (const auto search = acc.find(id); search != acc.end()) {
-            ++search->second;
-        } else {
-            acc.insert({id, 1});
+    namespace {
+        template <class Init, class Proj>
+        struct reduce : std::ranges::range_adaptor_closure<reduce<Init, Proj>> {
+            Init init;
+            Proj projection;
+
+            explicit constexpr reduce(Init init, Proj projection)
+                : init(init), projection(projection) {}
+
+            template <std::ranges::input_range R> auto operator()(R &&r) const {
+                return std::ranges::fold_left(std::forward<R>(r), init, projection);
+            }
+        };
+
+        template <class Proj = std::identity>
+        struct product : std::ranges::range_adaptor_closure<product<Proj>> {
+            Proj projection;
+
+            explicit constexpr product(Proj proj = {}) : projection(proj) {}
+
+            template <std::ranges::input_range R> auto operator()(R &&r) const {
+                return std::forward<R>(r) | std::views::transform(projection) |
+                       reduce(std::int64_t{1}, std::multiplies<std::int64_t>{});
+            }
+        };
+
+        template <class Comp = std::ranges::less, class Proj = std::identity>
+        struct sorted : std::ranges::range_adaptor_closure<sorted<Comp, Proj>> {
+            Comp comparator;
+            Proj projection;
+
+            explicit constexpr sorted(Comp comp = {}, Proj proj = {})
+                : comparator(comp), projection(proj) {}
+
+            template <std::ranges::input_range R> auto operator()(R &&r) const {
+                auto v = std::forward<R>(r) | std::ranges::to<std::vector>();
+                std::ranges::sort(v, comparator, projection);
+                return v;
+            }
+        };
+
+        template <class Comp>
+        std::int64_t locate(const Input &input, const Comp comp, const std::size_t take) {
+            return input |
+                   reduce(FlipMap{},
+                          [](FlipMap acc, const std::int64_t id) {
+                              ++acc[id];
+                              return acc;
+                          }) |
+                   std::ranges::to<std::vector<FlipPair>>() | sorted(comp, &FlipPair::second) |
+                   std::views::take(take) | product(&FlipPair::first);
         }
-
-        return acc;
-    };
-
-    static FlipPair flip(const FlipPair &record) { return std::pair{record.second, record.first}; }
-
-    static std::int64_t get_rank(const FlipPair &record) { return record.second; }
-
-    template <class Comp = std::ranges::greater>
-    static std::int64_t locate(const Input &input, const Comp comp, const int take) {
-        auto count = std::ranges::fold_left(input, FlipMap{}, accumulate) |
-                     std::views::transform(flip) | std::ranges::to<std::vector<FlipPair>>();
-
-        std::ranges::sort(count, comp, &FlipPair::first);
-
-        const auto top = count | std::views::take(take) | std::views::transform(get_rank) |
-                          std::ranges::to<std::vector<std::int64_t>>();
-
-        return std::ranges::fold_left(top, 1, std::multiplies{});
-    }
+    } // namespace
 
     export struct Solution {
         static constexpr auto input_path = "inputs/day01.txt";
@@ -93,7 +115,6 @@ namespace aoc::day01 {
     }
 
     TEST_CASE("day01 part2", "[day01][input]") {
-        SKIP("TODO: set the expected answer, then remove this SKIP.");
         validate(Solution::part2).with_optional(Solution::input_path).equals(134809948);
     }
 #endif
