@@ -29,29 +29,29 @@ namespace aoc::day01 {
     using FlipMap = std::multimap<std::int64_t, std::int64_t>;
     using FlipPair = std::pair<std::int64_t, std::int64_t>;
 
+    static FlipMap accumulate(FlipMap acc, const std::int64_t &id) {
+        if (const auto search = acc.find(id); search != acc.end()) {
+            ++search->second;
+        } else {
+            acc.insert({id, 1});
+        }
+
+        return acc;
+    };
+
+    static FlipPair flip(const FlipPair &record) { return std::pair{record.second, record.first}; }
+
+    static std::int64_t get_rank(const FlipPair &record) { return record.second; }
+
     template <class Comp = std::ranges::greater>
-    static std::int64_t locate(const Input &input, const Comp comp) {
-        const auto accumulate = [](auto acc, const auto &id) {
-            if (auto search = acc.find(id); search != acc.end()) {
-                ++search->second;
-            } else {
-                acc.insert({id, 1});
-            }
-
-            return acc;
-        };
-
+    static std::int64_t locate(const Input &input, const Comp comp, const int take) {
         auto count = std::ranges::fold_left(input, FlipMap{}, accumulate) |
-                     std::views::transform(
-                         [](const auto &record) { return std::pair{record.second, record.first}; }) |
-                     std::ranges::to<std::vector<FlipPair>>();
+                     std::views::transform(flip) | std::ranges::to<std::vector<FlipPair>>();
 
         std::ranges::sort(count, comp, &FlipPair::first);
 
-        const auto top3 =
-            count | std::views::take(3) |
-            std::views::transform([](const auto &record) { return record.second; }) |
-            std::ranges::to<std::vector<std::int64_t>>();
+        const auto top3 = count | std::views::take(take) | std::views::transform(get_rank) |
+                          std::ranges::to<std::vector<std::int64_t>>();
 
         return std::ranges::fold_left(top3, 1, std::multiplies{});
     }
@@ -67,11 +67,11 @@ namespace aoc::day01 {
         }
 
         [[nodiscard]] static std::int64_t part1(const Input &input) {
-            return locate(input, std::ranges::greater{});
+            return locate(input, std::ranges::greater{}, 3);
         }
 
         [[nodiscard]] static std::int64_t part2(const Input &input) {
-            return locate(input, std::ranges::less{});
+            return locate(input, std::ranges::less{}, 3);
         }
     };
 
