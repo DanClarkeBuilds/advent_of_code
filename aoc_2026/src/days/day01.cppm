@@ -21,8 +21,8 @@ import aoc.test;
 
 namespace aoc::day01 {
     using Input = std::vector<std::int64_t>;
-    using FlipMap = std::map<std::int64_t, std::int64_t>;
-    using FlipPair = std::pair<std::int64_t, std::int64_t>;
+    using Map = std::map<std::int64_t, std::int64_t>;
+    using Pair = std::pair<std::int64_t, std::int64_t>;
 
     namespace {
         template <class Init, class Proj>
@@ -68,13 +68,13 @@ namespace aoc::day01 {
         template <class Comp>
         std::int64_t locate(const Input &input, const Comp comp, const std::size_t take) {
             return input |
-                   reduce(FlipMap{},
-                          [](FlipMap acc, const std::int64_t id) {
+                   reduce(Map{},
+                          [](Map acc, const std::int64_t id) {
                               ++acc[id];
                               return acc;
                           }) |
-                   std::ranges::to<std::vector<FlipPair>>() | sorted(comp, &FlipPair::second) |
-                   std::views::take(take) | product(&FlipPair::first);
+                   std::ranges::to<std::vector<Pair>>() | sorted(comp, &Pair::second) |
+                   std::views::take(take) | product(&Pair::first);
         }
     } // namespace
 
