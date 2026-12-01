@@ -50,10 +50,10 @@ namespace aoc::day01 {
 
         std::ranges::sort(count, comp, &FlipPair::first);
 
-        const auto top3 = count | std::views::take(take) | std::views::transform(get_rank) |
+        const auto top = count | std::views::take(take) | std::views::transform(get_rank) |
                           std::ranges::to<std::vector<std::int64_t>>();
 
-        return std::ranges::fold_left(top3, 1, std::multiplies{});
+        return std::ranges::fold_left(top, 1, std::multiplies{});
     }
 
     export struct Solution {
