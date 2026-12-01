@@ -16,6 +16,7 @@ aoc_discover_days(DAY_MODULES DAY_REGISTRY)
 # Add helpers needed by both solutions and tests here once.
 set(AOC_COMMON_MODULES
     src/aoc/io.cppm
+    src/aoc/pipes.cppm
 )
 
 add_library(aoc_days STATIC)
