@@ -70,6 +70,32 @@ namespace aoc::day02 {
 
             return acc;
         }
+
+        int calculate_longest_distance(Grouped remaining) {
+            int total = 0;
+            auto current = WAYPOINT::R;
+
+            while (!remaining.empty()) {
+                int max = 0;
+                WAYPOINT next = current;
+                for (const auto key : remaining | std::views::keys) {
+                    if (const int dist = calculate_distance(current, key); dist > max) {
+                        max = dist;
+                        next = key;
+                    }
+                }
+
+                remaining[next]--;
+                if (remaining[next] <= 0) {
+                    remaining.erase(next);
+                }
+
+                total += max;
+                current = next;
+            }
+
+            return total;
+        }
     } // namespace
 
     export struct Solution {
@@ -99,34 +125,11 @@ namespace aoc::day02 {
         }
 
         [[nodiscard]] static std::int64_t part2(const Input &input) {
-            auto remaining =
+            return calculate_longest_distance(
                 input | reduce(Grouped{}, [](Grouped counts, const WAYPOINT &waypoint) {
                     ++counts[waypoint];
                     return counts;
-                });
-
-            int total = 0;
-            auto current = WAYPOINT::R;
-            while (!remaining.empty()) {
-                int max = 0;
-                WAYPOINT next = current;
-                for (const auto key : remaining | std::views::keys) {
-                    if (const int dist = calculate_distance(current, key); dist > max) {
-                        max = dist;
-                        next = key;
-                    }
-                }
-
-                remaining[next]--;
-                if (remaining[next] <= 0) {
-                    remaining.erase(next);
-                }
-
-                total += max;
-                current = next;
-            }
-
-            return total;
+                }));
         }
     };
 
