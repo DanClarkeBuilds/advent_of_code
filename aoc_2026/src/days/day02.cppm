@@ -5,7 +5,6 @@ module;
 #include <string>
 #include <ranges>
 #include <vector>
-#include <iostream>
 
 #include <lexy/action/parse.hpp>
 #include <lexy/callback.hpp>
@@ -38,13 +37,6 @@ namespace aoc::day02 {
         using Input = std::vector<WAYPOINT>;
         using Tracking = std::pair<WAYPOINT, std::int64_t>;
 
-        constexpr WAYPOINT operator-(const WAYPOINT a, const WAYPOINT b) {
-            return static_cast<WAYPOINT>(static_cast<int>(a) - static_cast<int>(b));
-        }
-        constexpr WAYPOINT operator+(const WAYPOINT a, const WAYPOINT b) {
-            return static_cast<WAYPOINT>(static_cast<int>(a) + static_cast<int>(b));
-        }
-
         namespace dsl = lexy::dsl;
 
         struct Waypoints {
@@ -63,13 +55,17 @@ namespace aoc::day02 {
             static constexpr auto value = lexy::as_list<Input>;
         };
 
-        Tracking distance(Tracking acc, const WAYPOINT &t) {
+        Tracking distance(Tracking acc, const WAYPOINT &target) {
+            const auto from = std::to_underlying(acc.first);
+            const auto to = std::to_underlying(target);
+            constexpr auto cycle_length = std::to_underlying(WAYPOINT::V);
+
             acc.second += static_cast<int>(
-                acc.first < t
-                    ? t - acc.first
-                    : WAYPOINT::V - acc.first + t
+                from < to
+                    ? to - from
+                    : cycle_length - from + to
             );
-            acc.first = t;
+            acc.first = target;
 
             return acc;
         }
@@ -97,9 +93,9 @@ namespace aoc::day02 {
         }
 
         [[nodiscard]] static std::int64_t part1(const Input &input) {
-            const auto [fst, snd] = input | reduce(std::make_pair(WAYPOINT::R, 0), distance);
+            const auto [_, total] = input | reduce(std::make_pair(WAYPOINT::R, 0), distance);
 
-            return snd;
+            return total;
         }
 
         [[nodiscard]] static std::int64_t part2(const Input &) {
