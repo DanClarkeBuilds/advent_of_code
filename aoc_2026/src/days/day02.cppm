@@ -5,6 +5,7 @@ module;
 #include <ranges>
 #include <span>
 #include <string>
+#include <utility>
 #include <vector>
 
 #include <lexy/action/parse.hpp>
@@ -71,13 +72,13 @@ namespace aoc::day02 {
             return acc;
         }
 
-        int calculate_longest_distance(Grouped remaining) {
-            int total = 0;
+        std::int64_t calculate_longest_distance(Grouped remaining) {
+            auto total = 0;
             auto current = WAYPOINT::R;
 
             while (!remaining.empty()) {
-                int max = 0;
-                WAYPOINT next = current;
+                auto max = 0;
+                auto next = current;
                 for (const auto key : remaining | std::views::keys) {
                     if (const int dist = calculate_distance(current, key); dist > max) {
                         max = dist;
