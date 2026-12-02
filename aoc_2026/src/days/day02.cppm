@@ -1,9 +1,10 @@
 module;
 
 #include <expected>
+#include <map>
+#include <ranges>
 #include <span>
 #include <string>
-#include <ranges>
 #include <vector>
 
 #include <lexy/action/parse.hpp>
@@ -25,7 +26,7 @@ import aoc.test;
 
 namespace aoc::day02 {
     namespace {
-        enum class WAYPOINT: std::int64_t {
+        enum class WAYPOINT : std::int64_t {
             R = 1,
             O = 2,
             Y = 3,
@@ -35,6 +36,7 @@ namespace aoc::day02 {
         };
 
         using Input = std::vector<WAYPOINT>;
+        using Grouped = std::map<WAYPOINT, std::int64_t>;
         using Tracking = std::pair<WAYPOINT, std::int64_t>;
 
         namespace dsl = lexy::dsl;
@@ -49,27 +51,26 @@ namespace aoc::day02 {
                     .map<'b'>(WAYPOINT::B)
                     .map<'v'>(WAYPOINT::V);
 
-            static constexpr auto rule =
-                dsl::terminator(dsl::eol).list(dsl::symbol<waypoint_sym>);
+            static constexpr auto rule = dsl::terminator(dsl::eol).list(dsl::symbol<waypoint_sym>);
 
             static constexpr auto value = lexy::as_list<Input>;
         };
 
-        Tracking distance(Tracking acc, const WAYPOINT &target) {
-            const auto from = std::to_underlying(acc.first);
-            const auto to = std::to_underlying(target);
+        int calculate_distance(const WAYPOINT &a, const WAYPOINT &b) {
+            const auto from = std::to_underlying(a);
+            const auto to = std::to_underlying(b);
             constexpr auto cycle_length = std::to_underlying(WAYPOINT::V);
 
-            acc.second += static_cast<int>(
-                from < to
-                    ? to - from
-                    : cycle_length - from + to
-            );
+            return static_cast<int>(from < to ? to - from : cycle_length - from + to);
+        }
+
+        Tracking travel(Tracking acc, const WAYPOINT &target) {
+            acc.second += calculate_distance(acc.first, target);
             acc.first = target;
 
             return acc;
         }
-    }
+    } // namespace
 
     export struct Solution {
         static constexpr auto input_path = "inputs/day02.txt";
@@ -85,22 +86,47 @@ namespace aoc::day02 {
             const lexy::string_input input(text.data(), text.size());
             auto result = lexy::parse<Waypoints>(input, lexy::noop);
             if (!result) {
-                return std::unexpected(
-                    "Expected string containing only roygbv");
+                return std::unexpected("Expected string containing only roygbv");
             }
 
             return std::move(result).value();
         }
 
         [[nodiscard]] static std::int64_t part1(const Input &input) {
-            const auto [_, total] = input | reduce(std::make_pair(WAYPOINT::R, 0), distance);
+            const auto [_, total] = input | reduce(std::make_pair(WAYPOINT::R, 0), travel);
 
             return total;
         }
 
-        [[nodiscard]] static std::int64_t part2(const Input &) {
-            // TODO: solve part 2.
-            return 0;
+        [[nodiscard]] static std::int64_t part2(const Input &input) {
+            auto remaining =
+                input | reduce(Grouped{}, [](Grouped counts, const WAYPOINT &waypoint) {
+                    ++counts[waypoint];
+                    return counts;
+                });
+
+            int total = 0;
+            auto current = WAYPOINT::R;
+            while (!remaining.empty()) {
+                int max = 0;
+                WAYPOINT next = current;
+                for (const auto key : remaining | std::views::keys) {
+                    if (const int dist = calculate_distance(current, key); dist > max) {
+                        max = dist;
+                        next = key;
+                    }
+                }
+
+                remaining[next]--;
+                if (remaining[next] <= 0) {
+                    remaining.erase(next);
+                }
+
+                total += max;
+                current = next;
+            }
+
+            return total;
         }
     };
 
@@ -119,13 +145,11 @@ namespace aoc::day02 {
     }
 
     TEST_CASE("day02 part2 example", "[day02]") {
-        SKIP("TODO: add the example and expected answer, then remove this SKIP.");
-        validate(Solution::part2).with(Solution::example_path).equals(0);
+        validate(Solution::part2).with(Solution::example_path).equals(25);
     }
 
     TEST_CASE("day02 part2", "[day02][input]") {
-        SKIP("TODO: set the expected answer, then remove this SKIP.");
-        validate(Solution::part2).with_optional(Solution::input_path).equals(0);
+        validate(Solution::part2).with_optional(Solution::input_path).equals(5845);
     }
 #endif
 } // namespace aoc::day02
