@@ -21,6 +21,8 @@ module;
 
 export module aoc.day05_2020;
 
+import aoc.pipes;
+
 #ifdef AOC_TESTING
 import aoc.test;
 #endif
@@ -70,23 +72,6 @@ namespace aoc::day05_2020 {
             return std::move(result).value();
         }
 
-        struct CollectRecords : std::ranges::range_adaptor_closure<CollectRecords> {
-            template <std::ranges::input_range Range>
-            std::expected<std::vector<Seat>, std::string> operator()(Range &&records) const {
-                Input input;
-
-                for (auto record : records) {
-                    if (!record) {
-                        return std::unexpected(record.error());
-                    }
-
-                    input.push_back(std::move(*record));
-                }
-
-                return input;
-            }
-        };
-
         std::pair<int, int> locate(std::pair<int, int> acc, const DIR dir) {
             const auto half = (acc.second - acc.first + 1) / 2;
 
@@ -121,7 +106,7 @@ namespace aoc::day05_2020 {
 
         [[nodiscard]] static std::expected<Input, std::string>
         parse(const std::span<const std::string> lines) {
-            return lines | std::views::transform(parse_seats) | CollectRecords{};
+            return lines | std::views::transform(parse_seats) | collect_expected<Input>();
         }
 
         [[nodiscard]] static std::int64_t part1(const Input &input) {
