@@ -34,13 +34,13 @@ namespace aoc::day01 {
                 std::size_t consumed = 0;
                 const auto value = std::stoll(id, &consumed);
                 if (consumed != id.size()) {
-                    return std::unexpected("Invalid ID: '" + id + "'");
+                    return std::unexpected("Invalid ID: " + id);
                 }
                 return value;
             } catch (const std::invalid_argument &) {
-                return std::unexpected("Invalid ID: '" + id + "'");
+                return std::unexpected("Invalid ID: " + id);
             } catch (const std::out_of_range &) {
-                return std::unexpected("ID out of range: '" + id + "'");
+                return std::unexpected("ID out of range: " + id);
             }
         }
 
@@ -100,7 +100,7 @@ namespace aoc::day01 {
     TEST_CASE("day01 rejects junk data", "[day01]") {
         const auto input = Solution::parse(std::vector<std::string>{"57", "junk", "76"});
         REQUIRE_FALSE(input.has_value());
-        CHECK(input.error() == "Invalid ID: 'junk'");
+        CHECK(input.error() == "Invalid ID: junk");
     }
 #endif
 } // namespace aoc::day01
