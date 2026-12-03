@@ -1,5 +1,6 @@
 module;
 
+#include <algorithm>
 #include <expected>
 #include <map>
 #include <ranges>
@@ -38,7 +39,19 @@ namespace aoc::day02 {
 
         using Input = std::vector<WAYPOINT>;
         using Grouped = std::map<WAYPOINT, std::int64_t>;
-        using Tracking = std::pair<WAYPOINT, std::int64_t>;
+
+        struct Tracking {
+            WAYPOINT waypoint;
+            std::int64_t distance;
+
+            explicit Tracking(const WAYPOINT waypoint, const std::int64_t distance)
+                : waypoint{waypoint}, distance{distance} {}
+
+            void advance(const WAYPOINT target, const std::int64_t dist) {
+                this->waypoint = target;
+                this->distance += dist;
+            }
+        };
 
         namespace dsl = lexy::dsl;
 
@@ -66,36 +79,31 @@ namespace aoc::day02 {
         }
 
         Tracking travel(Tracking acc, const WAYPOINT &target) {
-            acc.second += calculate_distance(acc.first, target);
-            acc.first = target;
+            acc.advance(target, calculate_distance(acc.waypoint, target));
 
             return acc;
         }
 
         std::int64_t calculate_longest_distance(Grouped remaining) {
-            auto total = 0;
-            auto current = WAYPOINT::R;
+            Tracking current(WAYPOINT::R, 0);
 
-            while (!remaining.empty()) {
-                auto max = 0;
-                auto next = current;
+            do {
+                Tracking next{current.waypoint, 0};
                 for (const auto key : remaining | std::views::keys) {
-                    if (const int dist = calculate_distance(current, key); dist > max) {
-                        max = dist;
-                        next = key;
+                    if (const auto dist = calculate_distance(current.waypoint, key); dist > next.distance) {
+                        next = Tracking(key, dist);
                     }
                 }
 
-                remaining[next]--;
-                if (remaining[next] <= 0) {
-                    remaining.erase(next);
-                }
+                current.advance(
+                    next.waypoint,
+                    next.distance + (--remaining[next.waypoint]) * 6
+                );
 
-                total += max;
-                current = next;
-            }
+                remaining.erase(next.waypoint);
+            } while (!remaining.empty());
 
-            return total;
+            return current.distance;
         }
     } // namespace
 
@@ -120,7 +128,7 @@ namespace aoc::day02 {
         }
 
         [[nodiscard]] static std::int64_t part1(const Input &input) {
-            const auto [_, total] = input | reduce(std::make_pair(WAYPOINT::R, 0), travel);
+            const auto [_, total] = input | reduce(Tracking(WAYPOINT::R, 0), travel);
 
             return total;
         }
