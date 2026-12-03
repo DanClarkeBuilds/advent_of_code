@@ -156,13 +156,11 @@ namespace aoc::day03 {
         }
 
         [[nodiscard]] static std::int64_t part1(const Input &input) {
-            return find_squares(input,
-                                [](const Coordinate &edge) { return edge.x == 0 && edge.y > 0; });
+            return find_squares(input, [](const auto &e) { return e.x == 0 && e.y > 0; });
         }
 
         [[nodiscard]] static std::int64_t part2(const Input &input) {
-            return find_squares(input,
-                                [](const Coordinate &edge) { return edge.y > 0 && edge.x <= 0; });
+            return find_squares(input, [](const auto &e) { return e.y > 0 && e.x <= 0; });
         }
     };
 
