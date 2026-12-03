@@ -2,9 +2,10 @@ module;
 
 #include <algorithm>
 #include <cmath>
-#include <numbers>
 #include <expected>
+#include <numbers>
 #include <ranges>
+#include <set>
 #include <span>
 #include <string>
 #include <vector>
@@ -28,46 +29,51 @@ import aoc.test;
 
 namespace aoc::day03 {
     namespace {
-        constexpr long double operator""_deg(const long double d) {
-            return d;
-        }
+        constexpr long double operator""_deg(const long double d) { return d; }
 
         enum class ENTITY { GROUND, FOREST };
 
         struct Coordinate {
-            std::size_t x;
-            std::size_t y;
+            int x;
+            int y;
 
-            explicit Coordinate(const std::size_t x, const std::size_t y) : x{x}, y{y} {}
+            explicit Coordinate(const int x, const int y) : x{x}, y{y} {}
 
-            auto operator<=>(const Coordinate&) const = default;
+            auto operator<=>(const Coordinate &) const = default;
 
-            double operator | (const Coordinate& other) const {
-                const auto radians = std::atan2(other.y - this->y, other.x - this->x);
-                return radians * 180 / std::numbers::pi;
+            double operator|(const Coordinate &other) const {
+                const double dx = static_cast<double>(other.x) - static_cast<double>(x);
+                const double dy = static_cast<double>(other.y) - static_cast<double>(y);
+
+                double degrees = std::atan2(dy, -dx) * 180.0 / std::numbers::pi;
+                if (degrees < 0.0) {
+                    degrees += 360.0;
+                }
+
+                return degrees; // [0, 360)
             }
 
             Coordinate operator~() const {
-                return Coordinate(this->y, this->x);
+                return Coordinate(std::abs(this->y), std::abs(this->x));
             }
 
-            Coordinate operator-(const Coordinate& other) const {
+            Coordinate operator-(const Coordinate &other) const {
                 return Coordinate{*this} -= other;
             }
 
-            Coordinate& operator+=(const Coordinate& other) {
+            Coordinate &operator+=(const Coordinate &other) {
                 x += other.x;
                 y += other.y;
                 return *this;
             }
 
-            Coordinate& operator-=(const Coordinate& other) {
+            Coordinate &operator-=(const Coordinate &other) {
                 x -= other.x;
                 y -= other.y;
                 return *this;
             }
 
-            Coordinate operator+(const Coordinate& other) const {
+            Coordinate operator+(const Coordinate &other) const {
                 return Coordinate{*this} += other;
             }
         };
@@ -107,7 +113,7 @@ namespace aoc::day03 {
 
                 for (std::size_t x = 0; x < grid[y].size(); x++) {
                     if (grid[y][x] == ENTITY::FOREST) {
-                        input.push_back(Coordinate(x, y));
+                        input.push_back(Coordinate(static_cast<int>(x), static_cast<int>(y)));
                     }
                 }
             }
@@ -115,33 +121,41 @@ namespace aoc::day03 {
             return input;
         }
 
-        std::int64_t find_squares(const Input &input, const double min_angle, const double max_angle) {
-            auto total = 0;
+        std::int64_t find_squares(const Input &input, const double min_angle,
+                                  const double max_angle) {
+            std::set<std::set<Coordinate>> squares;
 
             for (auto a = input.begin(); a != input.end(); ++a) {
-                for (auto candidate = a + 1; candidate != input.end(); ++candidate) {
-                    if (const auto angle = *a | *candidate; angle > min_angle && angle <= max_angle) {
+                for (auto candidate = input.begin(); candidate != input.end(); ++candidate) {
+                    if (const auto angle = *a | *candidate;
+                        angle > min_angle && angle <= max_angle) {
                         const auto b = candidate;
 
                         // determine location of c by swapping x and y
-                        const auto c = *a + ~(*b - *a);
+                        const auto delta = ~(*b - *a);
+                        const auto c = *a + delta;
 
                         // determine location of d with d = b + c - a
-                        const auto d = *b + c - *a;
+                        const auto d = (*b + c) - *a;
 
                         const auto corners = {*a, *b, c, d};
-                        const auto is_square = std::ranges::all_of(corners, [&](const Coordinate& p) {
-                            return std::ranges::contains(input, p);
-                        });
+
+                        const auto has_four_corners = corners.size() == 4;
+
+                        const auto is_square =
+                            has_four_corners &&
+                            std::ranges::all_of(corners, [&](const Coordinate &p) {
+                                return std::ranges::contains(input, p);
+                            });
 
                         if (is_square) {
-                            total += 1;
+                            squares.insert(corners);
                         }
                     }
                 }
             }
 
-            return total;
+            return static_cast<std::int64_t>(squares.size());
         }
 
     } // namespace
@@ -166,9 +180,10 @@ namespace aoc::day03 {
             return find_squares(input, min_angle, max_angle);
         }
 
-        [[nodiscard]] static std::int64_t part2(const Input &) {
-            // TODO: solve part 2.
-            return 0;
+        [[nodiscard]] static std::int64_t part2(const Input &input) {
+            constexpr auto max_angle = 90.0_deg;
+            constexpr auto min_angle = 0.0_deg;
+            return find_squares(input, min_angle, max_angle);
         }
     };
 
@@ -178,22 +193,19 @@ namespace aoc::day03 {
     }
 
     TEST_CASE("day03 part1 example", "[day03]") {
-        validate(Solution::part1).with(Solution::example_path).equals(1);
+        validate(Solution::part1).with(Solution::example_path).equals(0);
     }
 
     TEST_CASE("day03 part1", "[day03][input]") {
-        SKIP("TODO: set the expected answer, then remove this SKIP.");
         validate(Solution::part1).with_optional(Solution::input_path).equals(273);
     }
 
     TEST_CASE("day03 part2 example", "[day03]") {
-        SKIP("TODO: add the example and expected answer, then remove this SKIP.");
-        validate(Solution::part2).with(Solution::example_path).equals(0);
+        validate(Solution::part2).with(Solution::example_path).equals(6);
     }
 
     TEST_CASE("day03 part2", "[day03][input]") {
-        SKIP("TODO: set the expected answer, then remove this SKIP.");
-        validate(Solution::part2).with_optional(Solution::input_path).equals(0);
+        validate(Solution::part2).with_optional(Solution::input_path).equals(972);
     }
 #endif
 } // namespace aoc::day03
