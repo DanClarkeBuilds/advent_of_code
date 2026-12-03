@@ -118,12 +118,12 @@ namespace aoc::day03 {
                 }
             }
 
+            std::ranges::sort(input);
             return input;
         }
 
         std::int64_t find_squares(const Input &input, const double min_angle,
                                   const double max_angle) {
-            const std::set forest(input.begin(), input.end());
             std::set<std::set<Coordinate>> squares;
 
             for (auto a = input.begin(); a != input.end(); ++a) {
@@ -139,18 +139,11 @@ namespace aoc::day03 {
                         // determine location of d with d = b + c - a
                         const auto d = (*b + c) - *a;
 
-                        const auto corners = {*a, *b, c, d};
-
-                        const auto has_four_corners = corners.size() == 4;
-
-                        const auto is_square =
-                            has_four_corners &&
-                            std::ranges::all_of(corners, [&](const Coordinate &p) {
-                                return forest.contains(p);
-                            });
+                        const auto is_square = std::ranges::binary_search(input, c) &&
+                                               std::ranges::binary_search(input, d);
 
                         if (is_square) {
-                            squares.insert(corners);
+                            squares.insert({*a, *b, c, d});
                         }
                     }
                 }
