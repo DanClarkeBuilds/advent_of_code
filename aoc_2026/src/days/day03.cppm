@@ -28,45 +28,56 @@ import aoc.test;
 #endif
 
 namespace aoc::day03 {
+    struct Coordinate {
+        int x;
+        int y;
+
+        explicit Coordinate(const int x, const int y) : x{x}, y{y} {}
+
+        auto operator<=>(const Coordinate &) const = default;
+
+        Coordinate operator~() const { return Coordinate(this->y, -this->x); }
+
+        Coordinate operator-(const Coordinate &other) const { return Coordinate{*this} -= other; }
+
+        Coordinate &operator+=(const Coordinate &other) {
+            x += other.x;
+            y += other.y;
+            return *this;
+        }
+
+        Coordinate &operator-=(const Coordinate &other) {
+            x -= other.x;
+            y -= other.y;
+            return *this;
+        }
+
+        Coordinate operator+(const Coordinate &other) const { return Coordinate{*this} += other; }
+    };
+
+    struct Input {
+        std::vector<Coordinate> coordinates;
+        std::vector<unsigned char> occupied;
+        std::size_t width, height;
+
+        explicit Input(const std::size_t width, const std::size_t height)
+            : width(width), height(height) {
+            occupied.resize(width * height);
+        }
+
+        bool is_tree(const Coordinate &p) const {
+            const auto x = static_cast<std::size_t>(p.x);
+            const auto y = static_cast<std::size_t>(p.y);
+            return x < width && y < height && occupied[y * width + x] != 0;
+        };
+    };
+
     namespace {
         enum class ENTITY { GROUND, FOREST };
-
-        struct Coordinate {
-            int x;
-            int y;
-
-            explicit Coordinate(const int x, const int y) : x{x}, y{y} {}
-
-            auto operator<=>(const Coordinate &) const = default;
-
-            Coordinate operator~() const { return Coordinate(this->y, -this->x); }
-
-            Coordinate operator-(const Coordinate &other) const {
-                return Coordinate{*this} -= other;
-            }
-
-            Coordinate &operator+=(const Coordinate &other) {
-                x += other.x;
-                y += other.y;
-                return *this;
-            }
-
-            Coordinate &operator-=(const Coordinate &other) {
-                x -= other.x;
-                y -= other.y;
-                return *this;
-            }
-
-            Coordinate operator+(const Coordinate &other) const {
-                return Coordinate{*this} += other;
-            }
-        };
 
         using EntityRow = std::vector<ENTITY>;
         using ExpectedRow = std::expected<EntityRow, std::string>;
         using Grid = std::vector<EntityRow>;
-
-        using Input = std::vector<Coordinate>;
 
         namespace dsl = lexy::dsl;
 
@@ -90,42 +101,44 @@ namespace aoc::day03 {
             return std::move(result).value();
         }
 
-        Input grid_to_coordinates(const Grid &grid) {
-            Input input;
+        Input grid_to_input(const Grid &grid) {
+            Input input(grid[0].size(), grid.size());
 
             for (std::size_t y = 0; y < grid.size(); y++) {
                 for (std::size_t x = 0; x < grid[y].size(); x++) {
                     if (grid[y][x] == ENTITY::FOREST) {
-                        input.push_back(Coordinate(static_cast<int>(x), static_cast<int>(y)));
+                        input.coordinates.push_back(
+                            Coordinate(static_cast<int>(x), static_cast<int>(y)));
+                        input.occupied[y * input.width + x] = 1;
                     }
                 }
             }
 
-            std::ranges::sort(input);
+            std::ranges::sort(input.coordinates);
             return input;
         }
 
         template <class Window> std::int64_t find_squares(const Input &input, Window in_window) {
             auto total = 0;
 
-            for (auto a : input) {
-                for (auto b : input) {
+            for (auto a : input.coordinates) {
+                for (auto b : input.coordinates) {
                     const auto edge = b - a;
-                    if (!in_window(edge)) { continue; }
+                    if (!in_window(edge)) {
+                        continue;
+                    }
 
                     const auto c = a + ~edge;
                     const auto d = b + c - a;
 
-                    if (std::ranges::binary_search(input, c) &&
-                        std::ranges::binary_search(input, d)) {
-                        total++;
+                    if (input.is_tree(c) && input.is_tree(d)) {
+                        ++total;
                     }
                 }
             }
 
             return total;
         }
-
     } // namespace
 
     export struct Solution {
@@ -139,7 +152,7 @@ namespace aoc::day03 {
                 return std::unexpected("Expected a valid grid");
             }
 
-            return grid_to_coordinates(grid.value());
+            return grid_to_input(grid.value());
         }
 
         [[nodiscard]] static std::int64_t part1(const Input &input) {

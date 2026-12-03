@@ -69,14 +69,18 @@ testing, and running. Debug enables AddressSanitizer and UndefinedBehaviorSaniti
 with UBSan stopping at the first detected error. Debug configurations also enable
 libc++ debug hardening to check standard-library preconditions, such as accessing
 an empty container. These library checks apply when using libc++, as in the macOS
-LLVM setup. Release uses optimizations and the library's default hardening level,
-without sanitizers. Compiler warnings are enabled for both presets.
+LLVM setup. Release optimizes for the build machine's CPU and uses the library's
+default hardening level without sanitizers. The resulting executable can require
+CPU features unavailable on other machines. Both presets enable compiler warnings.
 
 ```sh
 make build PRESET=release
 make test PRESET=release
 make run PRESET=release DAY=0
 ```
+
+Release also enables link-time optimization when CMake detects toolchain support
+(ThinLTO with Clang). Set `-DAOC_ENABLE_LTO=OFF` when configuring to disable it.
 
 To remove compiled artifacts or perform a clean build:
 
