@@ -39,9 +39,7 @@ namespace aoc::day03 {
 
             auto operator<=>(const Coordinate &) const = default;
 
-            Coordinate operator~() const {
-                return Coordinate(this->y, -this->x);
-            }
+            Coordinate operator~() const { return Coordinate(this->y, -this->x); }
 
             Coordinate operator-(const Coordinate &other) const {
                 return Coordinate{*this} -= other;
@@ -108,29 +106,24 @@ namespace aoc::day03 {
         }
 
         template <class Window> std::int64_t find_squares(const Input &input, Window in_window) {
-            std::set<std::set<Coordinate>> squares;
+            auto total = 0;
 
-            for (auto a = input.begin(); a != input.end(); ++a) {
-                for (auto b = input.begin(); b != input.end(); ++b) {
-                    const auto edge = *b - *a;
-                    if (!in_window(edge)) {
-                        continue;
-                    }
+            for (auto a : input) {
+                for (auto b : input) {
+                    const auto edge = b - a;
+                    if (!in_window(edge)) { continue; }
 
-                    const auto c = *a + ~edge;
-                    // determine location of d with d = b + c - a
-                    const auto d = (*b + c) - *a;
+                    const auto c = a + ~edge;
+                    const auto d = b + c - a;
 
-                    const auto is_square = std::ranges::binary_search(input, c) &&
-                                           std::ranges::binary_search(input, d);
-
-                    if (is_square) {
-                        squares.insert({*a, *b, c, d});
+                    if (std::ranges::binary_search(input, c) &&
+                        std::ranges::binary_search(input, d)) {
+                        total++;
                     }
                 }
             }
 
-            return static_cast<std::int64_t>(squares.size());
+            return total;
         }
 
     } // namespace
