@@ -111,7 +111,7 @@ namespace aoc::day03 {
             std::set<std::set<Coordinate>> squares;
 
             for (auto a = input.begin(); a != input.end(); ++a) {
-                for (auto b = input.begin(); b != input.end(); ++b) {
+                for (auto b = a + 1; b != input.end(); ++b) {
                     const auto edge = *b - *a;
                     if (!in_window(edge)) {
                         continue;
