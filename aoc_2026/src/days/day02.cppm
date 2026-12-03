@@ -90,15 +90,13 @@ namespace aoc::day02 {
             do {
                 Tracking next{current.waypoint, 0};
                 for (const auto key : remaining | std::views::keys) {
-                    if (const auto dist = calculate_distance(current.waypoint, key); dist > next.distance) {
+                    if (const auto dist = calculate_distance(current.waypoint, key);
+                        dist > next.distance) {
                         next = Tracking(key, dist);
                     }
                 }
 
-                current.advance(
-                    next.waypoint,
-                    next.distance + (--remaining[next.waypoint]) * 6
-                );
+                current.advance(next.waypoint, next.distance + (--remaining[next.waypoint]) * 6);
 
                 remaining.erase(next.waypoint);
             } while (!remaining.empty());
