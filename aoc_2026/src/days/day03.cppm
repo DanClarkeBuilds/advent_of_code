@@ -39,7 +39,7 @@ namespace aoc::day03 {
 
             auto operator<=>(const Coordinate &) const = default;
 
-            Coordinate perpendicular() const {
+            Coordinate operator~() const {
                 return Coordinate(this->y, -this->x);
             }
 
@@ -117,7 +117,7 @@ namespace aoc::day03 {
                         continue;
                     }
 
-                    const auto c = *a + edge.perpendicular();
+                    const auto c = *a + ~edge;
                     // determine location of d with d = b + c - a
                     const auto d = (*b + c) - *a;
 
