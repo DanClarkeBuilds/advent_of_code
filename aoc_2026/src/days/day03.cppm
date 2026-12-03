@@ -123,6 +123,7 @@ namespace aoc::day03 {
 
         std::int64_t find_squares(const Input &input, const double min_angle,
                                   const double max_angle) {
+            const std::set<Coordinate> forest(input.begin(), input.end());
             std::set<std::set<Coordinate>> squares;
 
             for (auto a = input.begin(); a != input.end(); ++a) {
@@ -145,7 +146,7 @@ namespace aoc::day03 {
                         const auto is_square =
                             has_four_corners &&
                             std::ranges::all_of(corners, [&](const Coordinate &p) {
-                                return std::ranges::contains(input, p);
+                                return forest.contains(p);
                             });
 
                         if (is_square) {
