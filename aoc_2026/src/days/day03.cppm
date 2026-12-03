@@ -29,8 +29,6 @@ import aoc.test;
 
 namespace aoc::day03 {
     namespace {
-        constexpr long double operator""_deg(const long double d) { return d; }
-
         enum class ENTITY { GROUND, FOREST };
 
         struct Coordinate {
@@ -41,20 +39,8 @@ namespace aoc::day03 {
 
             auto operator<=>(const Coordinate &) const = default;
 
-            double operator|(const Coordinate &other) const {
-                const double dx = static_cast<double>(other.x) - static_cast<double>(x);
-                const double dy = static_cast<double>(other.y) - static_cast<double>(y);
-
-                double degrees = std::atan2(dy, -dx) * 180.0 / std::numbers::pi;
-                if (degrees < 0.0) {
-                    degrees += 360.0;
-                }
-
-                return degrees; // [0, 360)
-            }
-
-            Coordinate operator~() const {
-                return Coordinate(std::abs(this->y), std::abs(this->x));
+            Coordinate perpendicular() const {
+                return Coordinate(this->y, -this->x);
             }
 
             Coordinate operator-(const Coordinate &other) const {
@@ -110,7 +96,6 @@ namespace aoc::day03 {
             Input input;
 
             for (std::size_t y = 0; y < grid.size(); y++) {
-
                 for (std::size_t x = 0; x < grid[y].size(); x++) {
                     if (grid[y][x] == ENTITY::FOREST) {
                         input.push_back(Coordinate(static_cast<int>(x), static_cast<int>(y)));
@@ -122,29 +107,25 @@ namespace aoc::day03 {
             return input;
         }
 
-        std::int64_t find_squares(const Input &input, const double min_angle,
-                                  const double max_angle) {
+        template <class Window> std::int64_t find_squares(const Input &input, Window in_window) {
             std::set<std::set<Coordinate>> squares;
 
             for (auto a = input.begin(); a != input.end(); ++a) {
-                for (auto candidate = input.begin(); candidate != input.end(); ++candidate) {
-                    if (const auto angle = *a | *candidate;
-                        angle > min_angle && angle <= max_angle) {
-                        const auto b = candidate;
+                for (auto b = input.begin(); b != input.end(); ++b) {
+                    const auto edge = *b - *a;
+                    if (!in_window(edge)) {
+                        continue;
+                    }
 
-                        // determine location of c by swapping x and y
-                        const auto delta = ~(*b - *a);
-                        const auto c = *a + delta;
+                    const auto c = *a + edge.perpendicular();
+                    // determine location of d with d = b + c - a
+                    const auto d = (*b + c) - *a;
 
-                        // determine location of d with d = b + c - a
-                        const auto d = (*b + c) - *a;
+                    const auto is_square = std::ranges::binary_search(input, c) &&
+                                           std::ranges::binary_search(input, d);
 
-                        const auto is_square = std::ranges::binary_search(input, c) &&
-                                               std::ranges::binary_search(input, d);
-
-                        if (is_square) {
-                            squares.insert({*a, *b, c, d});
-                        }
+                    if (is_square) {
+                        squares.insert({*a, *b, c, d});
                     }
                 }
             }
@@ -169,15 +150,13 @@ namespace aoc::day03 {
         }
 
         [[nodiscard]] static std::int64_t part1(const Input &input) {
-            constexpr auto max_angle = 90.0_deg;
-            constexpr auto min_angle = max_angle - 1e-10;
-            return find_squares(input, min_angle, max_angle);
+            return find_squares(input,
+                                [](const Coordinate &edge) { return edge.x == 0 && edge.y > 0; });
         }
 
         [[nodiscard]] static std::int64_t part2(const Input &input) {
-            constexpr auto max_angle = 90.0_deg;
-            constexpr auto min_angle = 0.0_deg;
-            return find_squares(input, min_angle, max_angle);
+            return find_squares(input,
+                                [](const Coordinate &edge) { return edge.y > 0 && edge.x <= 0; });
         }
     };
 
