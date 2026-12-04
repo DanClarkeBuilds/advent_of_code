@@ -58,7 +58,7 @@ namespace aoc::day04 {
         static constexpr auto example_path = "examples/day04.txt";
 
         [[nodiscard]] static std::expected<Input, std::string>
-        parse(const std::span<const std::string> lines) {
+        parse(const Input lines) {
             return lines;
         }
 
