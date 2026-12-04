@@ -55,7 +55,7 @@ export namespace aoc {
         }
         const auto elapsed =
             std::chrono::duration<double, std::micro>(std::chrono::steady_clock::now() - start);
-        std::println("Parsed: ({:.1f} us)", elapsed.count());
+        std::println("Parsed: {} lines ({:.1f} us)", lines->size(), elapsed.count());
 
         run_part(1, [&] { return Day::part1(*input); });
         run_part(2, [&] { return Day::part2(*input); });
