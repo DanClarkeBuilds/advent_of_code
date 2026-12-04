@@ -16,7 +16,7 @@ export namespace aoc {
         explicit constexpr collect_expected() {}
 
         template <std::ranges::input_range R>
-        std::expected<Input, std::string> operator()(R &&r) const {
+        constexpr std::expected<Input, std::string> operator()(R &&r) const {
             Input input;
 
             for (auto record : r) {
@@ -39,7 +39,7 @@ export namespace aoc {
         explicit constexpr reduce(Init init, Proj projection)
             : init(init), projection(projection) {}
 
-        template <std::ranges::input_range R> auto operator()(R &&r) const {
+        template <std::ranges::input_range R> constexpr auto operator()(R &&r) const {
             return std::ranges::fold_left(std::forward<R>(r), init, projection);
         }
     };
@@ -52,7 +52,7 @@ export namespace aoc {
         explicit constexpr sorted(Comp comp = {}, Proj proj = {})
             : comparator(comp), projection(proj) {}
 
-        template <std::ranges::input_range R> auto operator()(R &&r) const {
+        template <std::ranges::input_range R> constexpr auto operator()(R &&r) const {
             auto v = std::forward<R>(r) | std::ranges::to<std::vector>();
             std::ranges::sort(v, comparator, projection);
             return v;
@@ -65,7 +65,7 @@ export namespace aoc {
 
         explicit constexpr product(Proj proj = {}) : projection(proj) {}
 
-        template <std::ranges::input_range R> auto operator()(R &&r) const {
+        template <std::ranges::input_range R> constexpr auto operator()(R &&r) const {
             return std::forward<R>(r) | std::views::transform(projection) |
                    reduce(std::int64_t{1}, std::multiplies<std::int64_t>{});
         }
