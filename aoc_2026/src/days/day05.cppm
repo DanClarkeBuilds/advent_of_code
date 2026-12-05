@@ -3,6 +3,7 @@ module;
 #include <algorithm>
 #include <cmath>
 #include <expected>
+#include <functional>
 #include <iostream>
 #include <set>
 #include <span>
@@ -133,6 +134,17 @@ namespace aoc::day05 {
         std::int64_t push(const ButtonValue &b, std::int64_t input) {
             return std::visit([&](const auto &button) { return button.push(input); }, b);
         }
+
+        void explore(const std::vector<ButtonValue> &buttons, const std::size_t left,
+                     const std::int64_t value, const std::function<void(std::int64_t)> &done) {
+            if (left == 0) {
+                done(value);
+                return;
+            }
+            for (const auto &b : buttons) {
+                explore(buttons, left - 1, push(b, value), done);
+            }
+        }
     } // namespace
 
     export struct Solution {
@@ -158,21 +170,33 @@ namespace aoc::day05 {
         [[nodiscard]] static std::int64_t part1(const Input &input) {
             std::set<std::int64_t> numbers;
 
-            for (auto button1 : input) {
-                for (auto button2 : input) {
-                    for (auto button3 : input) {
-                        auto result = push(button3, push(button2, push(button1, 0)));
-                        numbers.insert(result);
-                    }
-                }
-            }
+            explore(input, 3, 0ll, [&numbers](auto value) { numbers.insert(value); });
 
             return numbers | reduce(0, std::plus{});
         }
 
-        [[nodiscard]] static std::int64_t part2(const Input &) {
-            // TODO: solve part 2.
-            return 0;
+        [[nodiscard]] static std::int64_t part2(const Input &input) {
+            auto seen = std::set{0ll};
+            auto pending = std::vector{0ll};
+            auto total = 0ll;
+
+            for (std::size_t i = 0; i < pending.size(); ++i) {
+                const auto value = pending[i];
+
+                for (const auto& button : input) {
+                    const auto next = push(button, value);
+                    if (next > 9999) {
+                        continue;
+                    }
+
+                    if (seen.insert(next).second) {
+                        pending.push_back(next);
+                        total += next;
+                    }
+                }
+            }
+
+            return total;
         }
     };
 
@@ -190,13 +214,11 @@ namespace aoc::day05 {
     }
 
     TEST_CASE("day05 part2 example", "[day05]") {
-        SKIP("TODO: add the example and expected answer, then remove this SKIP.");
-        validate(Solution::part2).with(Solution::example_path).equals(0);
+        validate(Solution::part2).with(Solution::example_path).equals(35332647);
     }
 
     TEST_CASE("day05 part2", "[day05][input]") {
-        SKIP("TODO: set the expected answer, then remove this SKIP.");
-        validate(Solution::part2).with_optional(Solution::input_path).equals(0);
+        validate(Solution::part2).with_optional(Solution::input_path).equals(41361389);
     }
 
     TEST_CASE("day05 Append button", "Append works") {
