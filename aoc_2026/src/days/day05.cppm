@@ -7,6 +7,7 @@ module;
 #include <span>
 #include <sstream>
 #include <string>
+#include <variant>
 #include <vector>
 
 #include <lexy/action/parse.hpp>
@@ -26,77 +27,78 @@ import aoc.test;
 
 namespace aoc::day05 {
 
-        struct Button {
-            virtual ~Button() = default;
+    struct Button {
+        virtual ~Button() = default;
 
-            virtual std::int64_t push(std::int64_t input) const = 0;
-        };
+        virtual std::int64_t push(std::int64_t input) const = 0;
+    };
 
-        struct Append : Button {
-            std::int64_t value;
+    struct Append : Button {
+        std::int64_t value;
 
-            explicit Append(const int value) : value(value) {}
+        explicit Append(const int value) : value(value) {}
 
-            std::int64_t push(const std::int64_t input) const override {
-                if (input == 0) {
-                    return value;
-                }
-
-                return input * 10 + value;
+        std::int64_t push(const std::int64_t input) const override {
+            if (input == 0) {
+                return value;
             }
-        };
 
-        struct Multiply : Button {
-            std::int64_t value;
+            return input * 10 + value;
+        }
+    };
 
-            explicit Multiply(const int value) : value(value) {}
+    struct Multiply : Button {
+        std::int64_t value;
 
-            std::int64_t push(const std::int64_t input) const override { return input * value; }
-        };
+        explicit Multiply(const int value) : value(value) {}
 
-        struct Divide : Button {
-            std::int64_t value;
+        std::int64_t push(const std::int64_t input) const override { return input * value; }
+    };
 
-            explicit Divide(const int value) : value(value == 0 ? 1 : value) {}
+    struct Divide : Button {
+        std::int64_t value;
 
-            std::int64_t push(const std::int64_t input) const override {
-                return static_cast<std::int64_t>(std::floor(input / value));
-            }
-        };
+        explicit Divide(const int value) : value(value == 0 ? 1 : value) {}
 
-        struct Replace : Button {
-            char from;
-            char to;
+        std::int64_t push(const std::int64_t input) const override {
+            return static_cast<std::int64_t>(std::floor(input / value));
+        }
+    };
 
-            explicit Replace(const int from, const int to)
-                : from(static_cast<char>('0' + from)), to(static_cast<char>('0' + to)) {}
+    struct Replace : Button {
+        char from;
+        char to;
 
-            std::int64_t push(const std::int64_t input) const override {
-                auto s = std::to_string(input);
-                std::ranges::replace(s, from, to);
-                auto a = std::stoll(s);
+        explicit Replace(const int from, const int to)
+            : from(static_cast<char>('0' + from)), to(static_cast<char>('0' + to)) {}
 
-                return a;
-            }
-        };
+        std::int64_t push(const std::int64_t input) const override {
+            auto s = std::to_string(input);
+            std::ranges::replace(s, from, to);
+            auto a = std::stoll(s);
 
-        struct Oct : Button {
-            explicit Oct() = default;
+            return a;
+        }
+    };
 
-            std::int64_t push(const std::int64_t input) const override {
-                return std::stoll(std::format("{:o}", input));
-            }
-        };
+    struct Oct : Button {
+        explicit Oct() = default;
 
-        struct Backspace : Button {
-            explicit Backspace() = default;
+        std::int64_t push(const std::int64_t input) const override {
+            return std::stoll(std::format("{:o}", input));
+        }
+    };
 
-            std::int64_t push(const std::int64_t input) const override {
-                return static_cast<std::int64_t>(std::floor(input / 10));
-            }
-        };
+    struct Backspace : Button {
+        explicit Backspace() = default;
 
-        using Input = std::vector<std::unique_ptr<Button>>;
+        std::int64_t push(const std::int64_t input) const override {
+            return static_cast<std::int64_t>(std::floor(input / 10));
+        }
+    };
+
+    using ButtonValue = std::variant<Append, Multiply, Divide, Replace, Oct, Backspace>;
+    using Input = std::vector<ButtonValue>;
 
     namespace {
         using namespace lexy::dsl;
@@ -113,24 +115,7 @@ namespace aoc::day05 {
 
         [[nodiscard]] static std::expected<Input, std::string>
         parse(const std::span<const std::string>) {
-            //             if (lines.size() != 1) {
-            //                 return std::unexpected("Expected exactly one line of buttons");
-            //             }
-            //             const auto &text = lines.front();
-
-            //             const lexy::string_input input(text.data(), text.size());
-            //             auto result = lexy::parse<Numbers>(input, lexy::noop);
-            //             if (!result) {
-            //                 return std::unexpected(
-            //                     "Expected comma-separated nonnegative integers in the int
-            //                     range");
-            //             }
-
-            //             return std::move(result).value();
-
-            Input input;
-            input.emplace_back(std::make_unique<Append>(0));
-            return std::move(input);
+            return Input{Append(0)};
         }
 
         [[nodiscard]] static std::int64_t part1(const Input &) {
