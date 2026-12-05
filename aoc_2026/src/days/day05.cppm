@@ -1,13 +1,13 @@
 module;
 
+#include <algorithm>
 #include <cmath>
 #include <expected>
+#include <iostream>
 #include <span>
+#include <sstream>
 #include <string>
 #include <vector>
-#include <algorithm>
-#include <iostream>
-#include <sstream>
 
 #include <lexy/action/parse.hpp>
 #include <lexy/callback.hpp>
@@ -29,7 +29,7 @@ namespace aoc::day05 {
         struct Button {
             virtual ~Button() = default;
 
-            virtual std::int64_t push (std::int64_t input) const = 0;
+            virtual std::int64_t push(std::int64_t input) const = 0;
         };
 
         struct Append : Button {
@@ -37,13 +37,13 @@ namespace aoc::day05 {
 
             explicit Append(const int value) : value(value) {}
 
-            std::int64_t push (const std::int64_t input) const override {
+            std::int64_t push(const std::int64_t input) const override {
                 if (input == 0) {
                     return value;
                 }
 
                 return input * 10 + value;
-             }
+            }
         };
 
         struct Multiply : Button {
@@ -51,9 +51,7 @@ namespace aoc::day05 {
 
             explicit Multiply(const int value) : value(value) {}
 
-            std::int64_t push (const std::int64_t input) const override {
-                return input * value;
-             }
+            std::int64_t push(const std::int64_t input) const override { return input * value; }
         };
 
         struct Divide : Button {
@@ -61,7 +59,7 @@ namespace aoc::day05 {
 
             explicit Divide(const int value) : value(value == 0 ? 1 : value) {}
 
-            std::int64_t push (const std::int64_t input) const override {
+            std::int64_t push(const std::int64_t input) const override {
                 return static_cast<std::int64_t>(std::floor(input / value));
             }
         };
@@ -71,10 +69,9 @@ namespace aoc::day05 {
             char to;
 
             explicit Replace(const int from, const int to)
-               : from(static_cast<char>('0' + from)),
-                 to(static_cast<char>('0' + to)) {}
+                : from(static_cast<char>('0' + from)), to(static_cast<char>('0' + to)) {}
 
-            std::int64_t push (const std::int64_t input) const override {
+            std::int64_t push(const std::int64_t input) const override {
                 auto s = std::to_string(input);
                 std::ranges::replace(s, from, to);
                 auto a = std::stoll(s);
@@ -86,7 +83,7 @@ namespace aoc::day05 {
         struct Oct : Button {
             explicit Oct() = default;
 
-            std::int64_t push (const std::int64_t input) const override {
+            std::int64_t push(const std::int64_t input) const override {
                 return std::stoll(std::format("{:o}", input));
             }
         };
@@ -94,8 +91,8 @@ namespace aoc::day05 {
         struct Backspace : Button {
             explicit Backspace() = default;
 
-            std::int64_t push (const std::int64_t input) const override {
-                return std::floor(input / 10);
+            std::int64_t push(const std::int64_t input) const override {
+                return static_cast<std::int64_t>(std::floor(input / 10));
             }
         };
 
@@ -103,11 +100,11 @@ namespace aoc::day05 {
 
         using namespace lexy::dsl;
 
-        struct Buttons {
-            static constexpr auto rule = list(integer<int>, sep(comma)) + eof;
-            static constexpr auto value = lexy::as_list<Input>;
-        };
-    }
+        // struct Buttons {
+        //     static constexpr auto rule = list(integer<int>, sep(comma)) + eof;
+        //     static constexpr auto value = lexy::as_list<Input>;
+        // };
+    } // namespace
 
     export struct Solution {
         static constexpr auto input_path = "inputs/day05.txt";
@@ -115,19 +112,20 @@ namespace aoc::day05 {
 
         [[nodiscard]] static std::expected<Input, std::string>
         parse(const std::span<const std::string> lines) {
-//             if (lines.size() != 1) {
-//                 return std::unexpected("Expected exactly one line of buttons");
-//             }
-//             const auto &text = lines.front();
+            //             if (lines.size() != 1) {
+            //                 return std::unexpected("Expected exactly one line of buttons");
+            //             }
+            //             const auto &text = lines.front();
 
-//             const lexy::string_input input(text.data(), text.size());
-//             auto result = lexy::parse<Numbers>(input, lexy::noop);
-//             if (!result) {
-//                 return std::unexpected(
-//                     "Expected comma-separated nonnegative integers in the int range");
-//             }
+            //             const lexy::string_input input(text.data(), text.size());
+            //             auto result = lexy::parse<Numbers>(input, lexy::noop);
+            //             if (!result) {
+            //                 return std::unexpected(
+            //                     "Expected comma-separated nonnegative integers in the int
+            //                     range");
+            //             }
 
-//             return std::move(result).value();
+            //             return std::move(result).value();
 
             return Input(lines.begin(), lines.end());
         }
@@ -193,7 +191,7 @@ namespace aoc::day05 {
         CHECK(button.push(1) == 0);
         CHECK(button.push(5) == 1);
         CHECK(button.push(25) == 5);
-        CHECK(button.push(5e6) == 1e6);
+        CHECK(button.push(5000000) == 1000000);
 
         // divide by 0 defaults to divide by 1
         auto death_button = Divide{0};
@@ -201,7 +199,7 @@ namespace aoc::day05 {
     }
 
     TEST_CASE("day05 Replace button", "Replace works") {
-        const auto button = Replace(1 , 5);
+        const auto button = Replace(1, 5);
 
         CHECK(button.push(1) == 5);
         CHECK(button.push(10) == 50);
