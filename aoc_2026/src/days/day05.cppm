@@ -27,18 +27,12 @@ import aoc.test;
 
 namespace aoc::day05 {
 
-    struct Button {
-        virtual ~Button() = default;
-
-        virtual std::int64_t push(std::int64_t input) const = 0;
-    };
-
-    struct Append : Button {
+    struct Append {
         std::int64_t value;
 
         explicit Append(const int value) : value(value) {}
 
-        std::int64_t push(const std::int64_t input) const override {
+        std::int64_t push(const std::int64_t input) const  {
             if (input == 0) {
                 return value;
             }
@@ -47,52 +41,50 @@ namespace aoc::day05 {
         }
     };
 
-    struct Multiply : Button {
+    struct Multiply {
         std::int64_t value;
 
         explicit Multiply(const int value) : value(value) {}
 
-        std::int64_t push(const std::int64_t input) const override { return input * value; }
+        std::int64_t push(const std::int64_t input) const  { return input * value; }
     };
 
-    struct Divide : Button {
+    struct Divide {
         std::int64_t value;
 
         explicit Divide(const int value) : value(value == 0 ? 1 : value) {}
 
-        std::int64_t push(const std::int64_t input) const override {
+        std::int64_t push(const std::int64_t input) const  {
             return static_cast<std::int64_t>(std::floor(input / value));
         }
     };
 
-    struct Replace : Button {
+    struct Replace {
         char from;
         char to;
 
         explicit Replace(const int from, const int to)
             : from(static_cast<char>('0' + from)), to(static_cast<char>('0' + to)) {}
 
-        std::int64_t push(const std::int64_t input) const override {
+        std::int64_t push(const std::int64_t input) const  {
             auto s = std::to_string(input);
             std::ranges::replace(s, from, to);
-            auto a = std::stoll(s);
-
-            return a;
+            return std::stoll(s);
         }
     };
 
-    struct Oct : Button {
+    struct Oct {
         explicit Oct() = default;
 
-        std::int64_t push(const std::int64_t input) const override {
+        static std::int64_t push(const std::int64_t input) {
             return std::stoll(std::format("{:o}", input));
         }
     };
 
-    struct Backspace : Button {
+    struct Backspace {
         explicit Backspace() = default;
 
-        std::int64_t push(const std::int64_t input) const override {
+        static std::int64_t push(const std::int64_t input) {
             return static_cast<std::int64_t>(std::floor(input / 10));
         }
     };
@@ -197,23 +189,19 @@ namespace aoc::day05 {
     }
 
     TEST_CASE("day05 Oct button", "Oct works") {
-        const auto button = Oct();
-
-        CHECK(button.push(42) == 52);
-        CHECK(button.push(123) == 173);
-        CHECK(button.push(173) == 255);
+        CHECK(Oct::push(42) == 52);
+        CHECK(Oct::push(123) == 173);
+        CHECK(Oct::push(173) == 255);
     }
 
     TEST_CASE("day05 Backspace button", "Backspace works") {
-        const auto button = Backspace();
-
-        CHECK(button.push(0) == 0);
-        CHECK(button.push(1) == 0);
-        CHECK(button.push(8) == 0);
-        CHECK(button.push(42) == 4);
-        CHECK(button.push(123) == 12);
-        CHECK(button.push(173) == 17);
-        CHECK(button.push(10001) == 1000);
+        CHECK(Backspace::push(0) == 0);
+        CHECK(Backspace::push(1) == 0);
+        CHECK(Backspace::push(8) == 0);
+        CHECK(Backspace::push(42) == 4);
+        CHECK(Backspace::push(123) == 12);
+        CHECK(Backspace::push(173) == 17);
+        CHECK(Backspace::push(10001) == 1000);
     }
 #endif
 } // namespace aoc::day05
