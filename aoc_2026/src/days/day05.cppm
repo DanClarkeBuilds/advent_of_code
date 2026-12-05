@@ -32,7 +32,7 @@ namespace aoc::day05 {
 
         explicit Append(const int value) : value(value) {}
 
-        std::int64_t push(const std::int64_t input) const  {
+        std::int64_t push(const std::int64_t input) const {
             if (input == 0) {
                 return value;
             }
@@ -46,7 +46,7 @@ namespace aoc::day05 {
 
         explicit Multiply(const int value) : value(value) {}
 
-        std::int64_t push(const std::int64_t input) const  { return input * value; }
+        std::int64_t push(const std::int64_t input) const { return input * value; }
     };
 
     struct Divide {
@@ -54,7 +54,7 @@ namespace aoc::day05 {
 
         explicit Divide(const int value) : value(value == 0 ? 1 : value) {}
 
-        std::int64_t push(const std::int64_t input) const  {
+        std::int64_t push(const std::int64_t input) const {
             return static_cast<std::int64_t>(std::floor(input / value));
         }
     };
@@ -66,7 +66,7 @@ namespace aoc::day05 {
         explicit Replace(const int from, const int to)
             : from(static_cast<char>('0' + from)), to(static_cast<char>('0' + to)) {}
 
-        std::int64_t push(const std::int64_t input) const  {
+        std::int64_t push(const std::int64_t input) const {
             auto s = std::to_string(input);
             std::ranges::replace(s, from, to);
             return std::stoll(s);
@@ -93,12 +93,39 @@ namespace aoc::day05 {
     using Input = std::vector<ButtonValue>;
 
     namespace {
-        using namespace lexy::dsl;
+        namespace dsl = lexy::dsl;
 
-        // struct Buttons {
-        //     static constexpr auto rule = list(integer<int>, sep(comma)) + eof;
-        //     static constexpr auto value = lexy::as_list<Input>;
-        // };
+        template <class B, auto Lit = LEXY_LIT("")> struct IntParser {
+            static constexpr auto rule = Lit >> dsl::integer<int>;
+            static constexpr auto value = lexy::construct<B>;
+        };
+
+        template <auto Lit, class B> struct FunctionParser {
+            static constexpr auto rule = Lit;
+            static constexpr auto value = lexy::construct<B>;
+        };
+
+        struct ReplaceParser {
+            static constexpr auto arrow = LEXY_LIT("->");
+            static constexpr auto rule = dsl::lookahead(arrow, dsl::lit_c<']'>) >>
+                                         dsl::integer<int> + arrow + dsl::integer<int>;
+            static constexpr auto value = lexy::construct<Replace>;
+        };
+
+        struct Button {
+            static constexpr auto rule = dsl::square_bracketed(
+                dsl::p<ReplaceParser> | dsl::p<IntParser<Multiply, LEXY_LIT("*")>> |
+                dsl::p<IntParser<Divide, LEXY_LIT("/")>> |
+                dsl::p<FunctionParser<LEXY_LIT("oct"), Oct>> |
+                dsl::p<FunctionParser<LEXY_LIT("bksp"), Backspace>> | dsl::p<IntParser<Append>>);
+            static constexpr auto value = lexy::construct<ButtonValue>;
+        };
+
+        struct Buttons {
+            static constexpr auto whitespace = dsl::ascii::blank;
+            static constexpr auto rule = dsl::list(dsl::p<Button>) + dsl::eof;
+            static constexpr auto value = lexy::as_list<Input>;
+        };
     } // namespace
 
     export struct Solution {
@@ -106,11 +133,22 @@ namespace aoc::day05 {
         static constexpr auto example_path = "examples/day05.txt";
 
         [[nodiscard]] static std::expected<Input, std::string>
-        parse(const std::span<const std::string>) {
-            return Input{Append(0), Multiply(0), Divide(0), Replace(1, 5), Oct(), Backspace()};
+        parse(const std::span<const std::string> lines) {
+            if (lines.size() != 1) {
+                return std::unexpected("Expected exactly one line of characters");
+            }
+            const auto &text = lines.front();
+
+            const lexy::string_input input(text.data(), text.size());
+            auto result = lexy::parse<Buttons>(input, lexy::noop);
+            if (!result) {
+                return std::unexpected("Expected string containing only [buttons]");
+            }
+
+            return std::move(result).value();
         }
 
-        [[nodiscard]] static std::int64_t part1(const Input &) {
+        [[nodiscard]] static std::int64_t part1(const Input &input) {
             // TODO: solve part 1.
             return 0;
         }
@@ -127,7 +165,6 @@ namespace aoc::day05 {
     }
 
     TEST_CASE("day05 part1 example", "[day05]") {
-        SKIP("TODO: add the example and expected answer, then remove this SKIP.");
         validate(Solution::part1).with(Solution::example_path).equals(0);
     }
 
