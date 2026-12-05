@@ -107,7 +107,7 @@ namespace aoc::day05 {
 
         [[nodiscard]] static std::expected<Input, std::string>
         parse(const std::span<const std::string>) {
-            return Input{Append(0)};
+            return Input{Append(0), Multiply(0), Divide(0), Replace(1, 5), Oct(), Backspace()};
         }
 
         [[nodiscard]] static std::int64_t part1(const Input &) {
