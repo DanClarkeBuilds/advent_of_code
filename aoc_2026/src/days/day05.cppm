@@ -25,7 +25,7 @@ import aoc.test;
 #endif
 
 namespace aoc::day05 {
-    namespace {
+
         struct Button {
             virtual ~Button() = default;
 
@@ -96,8 +96,9 @@ namespace aoc::day05 {
             }
         };
 
-        using Input = std::vector<std::string>;
+        using Input = std::vector<std::unique_ptr<Button>>;
 
+    namespace {
         using namespace lexy::dsl;
 
         // struct Buttons {
@@ -111,7 +112,7 @@ namespace aoc::day05 {
         static constexpr auto example_path = "examples/day05.txt";
 
         [[nodiscard]] static std::expected<Input, std::string>
-        parse(const std::span<const std::string> lines) {
+        parse(const std::span<const std::string>) {
             //             if (lines.size() != 1) {
             //                 return std::unexpected("Expected exactly one line of buttons");
             //             }
@@ -127,7 +128,9 @@ namespace aoc::day05 {
 
             //             return std::move(result).value();
 
-            return Input(lines.begin(), lines.end());
+            Input input;
+            input.emplace_back(std::make_unique<Append>(0));
+            return std::move(input);
         }
 
         [[nodiscard]] static std::int64_t part1(const Input &) {
