@@ -4,6 +4,7 @@ module;
 #include <cmath>
 #include <expected>
 #include <iostream>
+#include <set>
 #include <span>
 #include <sstream>
 #include <string>
@@ -20,6 +21,8 @@ module;
 #endif
 
 export module aoc.day05;
+
+import aoc.pipes;
 
 #ifdef AOC_TESTING
 import aoc.test;
@@ -126,6 +129,10 @@ namespace aoc::day05 {
             static constexpr auto rule = dsl::list(dsl::p<Button>) + dsl::eof;
             static constexpr auto value = lexy::as_list<Input>;
         };
+
+        std::int64_t push(const ButtonValue &b, std::int64_t input) {
+            return std::visit([&](const auto &button) { return button.push(input); }, b);
+        }
     } // namespace
 
     export struct Solution {
@@ -149,8 +156,18 @@ namespace aoc::day05 {
         }
 
         [[nodiscard]] static std::int64_t part1(const Input &input) {
-            // TODO: solve part 1.
-            return 0;
+            std::set<std::int64_t> numbers;
+
+            for (auto button1 : input) {
+                for (auto button2 : input) {
+                    for (auto button3 : input) {
+                        auto result = push(button3, push(button2, push(button1, 0)));
+                        numbers.insert(result);
+                    }
+                }
+            }
+
+            return numbers | reduce(0, std::plus{});
         }
 
         [[nodiscard]] static std::int64_t part2(const Input &) {
@@ -165,12 +182,11 @@ namespace aoc::day05 {
     }
 
     TEST_CASE("day05 part1 example", "[day05]") {
-        validate(Solution::part1).with(Solution::example_path).equals(0);
+        validate(Solution::part1).with(Solution::example_path).equals(4268);
     }
 
     TEST_CASE("day05 part1", "[day05][input]") {
-        SKIP("TODO: set the expected answer, then remove this SKIP.");
-        validate(Solution::part1).with_optional(Solution::input_path).equals(0);
+        validate(Solution::part1).with_optional(Solution::input_path).equals(23972);
     }
 
     TEST_CASE("day05 part2 example", "[day05]") {
