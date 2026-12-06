@@ -104,7 +104,7 @@ namespace aoc::day05 {
             static constexpr auto value = lexy::construct<B>;
         };
 
-        template <auto Lit, class B> struct FunctionParser {
+        template <class B, auto Lit> struct FunctionParser {
             static constexpr auto rule = Lit;
             static constexpr auto value = lexy::construct<B>;
         };
@@ -120,8 +120,8 @@ namespace aoc::day05 {
             static constexpr auto rule = dsl::square_bracketed(
                 dsl::p<ReplaceParser> | dsl::p<IntParser<Multiply, LEXY_LIT("*")>> |
                 dsl::p<IntParser<Divide, LEXY_LIT("/")>> |
-                dsl::p<FunctionParser<LEXY_LIT("oct"), Oct>> |
-                dsl::p<FunctionParser<LEXY_LIT("bksp"), Backspace>> | dsl::p<IntParser<Append>>);
+                dsl::p<FunctionParser<Oct, LEXY_LIT("oct")>> |
+                dsl::p<FunctionParser<Backspace, LEXY_LIT("bksp")>> | dsl::p<IntParser<Append>>);
             static constexpr auto value = lexy::construct<ButtonValue>;
         };
 
@@ -135,15 +135,39 @@ namespace aoc::day05 {
             return std::visit([&](const auto &button) { return button.push(input); }, b);
         }
 
-        void explore(const std::vector<ButtonValue> &buttons, const std::size_t left,
-                     const std::int64_t value, const std::function<void(std::int64_t)> &done) {
+        void explore(const Input &input, const std::size_t left, const std::int64_t value,
+                     const std::function<void(std::int64_t)> &done) {
             if (left == 0) {
                 done(value);
                 return;
             }
-            for (const auto &b : buttons) {
-                explore(buttons, left - 1, push(b, value), done);
+            for (const auto &b : input) {
+                explore(input, left - 1, push(b, value), done);
             }
+        }
+
+        std::int64_t expand(const Input &input) {
+            auto seen = std::set{0ll};
+            auto pending = std::vector{0ll};
+            auto total = 0ll;
+
+            for (std::size_t i = 0; i < pending.size(); ++i) {
+                const auto value = pending[i];
+
+                for (const auto &button : input) {
+                    const auto next = push(button, value);
+                    if (next > 9999) {
+                        continue;
+                    }
+
+                    if (seen.insert(next).second) {
+                        pending.push_back(next);
+                        total += next;
+                    }
+                }
+            }
+
+            return total;
         }
     } // namespace
 
@@ -175,29 +199,7 @@ namespace aoc::day05 {
             return numbers | reduce(0, std::plus{});
         }
 
-        [[nodiscard]] static std::int64_t part2(const Input &input) {
-            auto seen = std::set{0ll};
-            auto pending = std::vector{0ll};
-            auto total = 0ll;
-
-            for (std::size_t i = 0; i < pending.size(); ++i) {
-                const auto value = pending[i];
-
-                for (const auto& button : input) {
-                    const auto next = push(button, value);
-                    if (next > 9999) {
-                        continue;
-                    }
-
-                    if (seen.insert(next).second) {
-                        pending.push_back(next);
-                        total += next;
-                    }
-                }
-            }
-
-            return total;
-        }
+        [[nodiscard]] static std::int64_t part2(const Input &input) { return expand(input); }
     };
 
 #ifdef AOC_TESTING
