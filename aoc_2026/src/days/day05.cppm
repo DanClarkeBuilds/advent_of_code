@@ -151,7 +151,7 @@ namespace aoc::day05 {
             auto pending = std::vector{0ll};
             auto total = 0ll;
 
-            for (std::size_t i = 0; i < pending.size(); ++i) {
+            for (auto i = 0; i < pending.size(); ++i) {
                 const auto value = pending[i];
 
                 for (const auto &button : input) {
