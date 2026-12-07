@@ -69,12 +69,12 @@ namespace aoc::day06 {
                                 const std::size_t expected_y)
             : x(x), y(y), expected_x(expected_x), expected_y(expected_y) {}
 
-        bool at_expected_position(const std::size_t offset_x, const std::size_t offset_y) const {
-            return this->x + offset_x == expected_x && this->y + offset_y == this->expected_y;
-        }
-
         Offset get_offset() const {
             return {this->expected_x - this->x, this->expected_y - this->y};
+        }
+
+        bool at_expected_position(const Offset& offset) const {
+            return this->x + offset.first == expected_x && this->y + offset.second == this->expected_y;
         }
     };
 
@@ -215,8 +215,8 @@ namespace aoc::day06 {
             const auto node_2 = find_node(grid, 2, 29, 59);
             const auto node_3 = find_node(grid, 3, 56, 35);
 
-            const auto [dx, dy] = node_1.get_offset();
-            return node_2.at_expected_position(dx, dy) && node_3.at_expected_position(dx, dy);
+            const auto offset = node_1.get_offset();
+            return node_2.at_expected_position(offset) && node_3.at_expected_position(offset);
         }
 
         Grid flip_grid(const Grid &grid) {
