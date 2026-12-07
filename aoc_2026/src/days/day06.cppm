@@ -212,11 +212,10 @@ namespace aoc::day06 {
 
         bool is_correct_orientation(const Grid &grid) {
             const auto node_1 = find_node(grid, 1, 47, 30);
-            const auto [dx, dy] = node_1.get_offset();
-
             const auto node_2 = find_node(grid, 2, 29, 59);
             const auto node_3 = find_node(grid, 3, 56, 35);
 
+            const auto [dx, dy] = node_1.get_offset();
             return node_2.at_expected_position(dx, dy) && node_3.at_expected_position(dx, dy);
         }
 
