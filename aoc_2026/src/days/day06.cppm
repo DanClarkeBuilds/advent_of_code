@@ -35,6 +35,8 @@ namespace aoc::day06 {
         explicit NodeConfig(const int id, const std::vector<int> &links) : id(id), links(links) {}
     };
 
+    using Config = std::vector<NodeConfig>;
+
     struct Node : std::enable_shared_from_this<Node> {
         int id;
         std::set<std::shared_ptr<Node>> nodes;
@@ -49,6 +51,11 @@ namespace aoc::day06 {
             link->nodes.insert(shared_from_this());
         }
     };
+
+    using Nodes = std::set<std::shared_ptr<Node>>;
+    using Row = std::vector<std::shared_ptr<Node>>;
+    using Grid = std::vector<Row>;
+    using Offset = std::pair<std::size_t, std::size_t>;
 
     struct PositionedNode {
         std::shared_ptr<Node> node;
@@ -68,15 +75,10 @@ namespace aoc::day06 {
             return this->x + offset_x == expected_x && this->y + offset_y == this->expected_y;
         }
 
-        std::pair<std::size_t, std::size_t> get_offset() const {
+        Offset get_offset() const {
             return {this->expected_x - this->x, this->expected_y - this->y};
         }
     };
-
-    using Config = std::vector<NodeConfig>;
-    using Nodes = std::set<std::shared_ptr<Node>>;
-    using Row = std::vector<std::shared_ptr<Node>>;
-    using Grid = std::vector<Row>;
 
     namespace {
         namespace dsl = lexy::dsl;
@@ -242,7 +244,7 @@ namespace aoc::day06 {
             return rotated;
         }
 
-        std::pair<std::size_t, std::size_t> find_2026(const Grid &grid) {
+        Offset find_2026(const Grid &grid) {
             const auto node_1 = find_node(grid, 1, 47, 30);
             const auto node_2026 = find_node(grid, 2026);
 
@@ -265,7 +267,7 @@ namespace aoc::day06 {
 
         [[nodiscard]] static std::int64_t part1(const Grid &grid) { return find_center(grid); }
 
-        [[nodiscard]] static std::pair<std::size_t, std::size_t> part2(const Grid &grid) {
+        [[nodiscard]] static Offset part2(const Grid &grid) {
             for (const bool flipped : {false, true}) {
                 auto candidate = flipped ? flip_grid(grid) : grid;
 
