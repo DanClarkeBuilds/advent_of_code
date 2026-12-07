@@ -59,29 +59,21 @@ namespace aoc::day06 {
         std::size_t expected_x;
         std::size_t expected_y;
 
-        std::size_t width;
-        std::size_t height;
-
         explicit PositionedNode(const std::shared_ptr<Node> &node, const std::size_t x,
                                 const std::size_t y, const std::size_t expected_x,
-                                const std::size_t expected_y, const std::size_t width,
-                                const std::size_t height)
-            : node(node), x(x), y(y), expected_x(expected_x), expected_y(expected_y), width(width),
-              height(height) {}
+                                const std::size_t expected_y)
+            : node(node), x(x), y(y), expected_x(expected_x), expected_y(expected_y) {}
 
         bool at_expected_position(const std::size_t offset_x, const std::size_t offset_y) const {
             return this->x + offset_x == expected_x && this->y + offset_y == this->expected_y;
         }
 
         std::pair<std::size_t, std::size_t> get_offset() const {
-            return {
-                this->expected_x - this->x,
-                this->expected_y - this->y
-            };
+            return {this->expected_x - this->x, this->expected_y - this->y};
         }
     };
 
-    using Input = std::vector<NodeConfig>;
+    using Config = std::vector<NodeConfig>;
     using Nodes = std::set<std::shared_ptr<Node>>;
     using Row = std::vector<std::shared_ptr<Node>>;
     using Grid = std::vector<Row>;
@@ -111,7 +103,7 @@ namespace aoc::day06 {
             return std::move(result).value();
         }
 
-        Nodes connect_nodes(const Input &input) {
+        Nodes connect_nodes(const Config &input) {
             std::set<std::shared_ptr<Node>> nodes;
 
             auto find = [&nodes](auto &id) {
@@ -207,36 +199,32 @@ namespace aoc::day06 {
 
         PositionedNode find_node(const Grid &grid, const int id, const std::size_t expected_x = 0,
                                  const std::size_t expected_y = 0) {
-            const std::size_t height = grid.size();
-            const std::size_t width = grid.front().size();
-
-            for (std::size_t y = 0; y < height; ++y) {
-                for (std::size_t x = 0; x < width; ++x) {
+            for (std::size_t y = 0; y < grid.size(); ++y) {
+                for (std::size_t x = 0; x < grid.front().size(); ++x) {
                     if (grid[y][x]->id == id) {
-                        return PositionedNode(grid[y][x], x, y, expected_x, expected_y, width,
-                                              height);
+                        return PositionedNode(grid[y][x], x, y, expected_x, expected_y);
                     }
                 }
             }
 
-            return PositionedNode(nullptr, 0, 0, expected_x, expected_y, width, height);
+            return PositionedNode(nullptr, 0, 0, expected_x, expected_y);
         }
 
-        bool is_correct_orientation (const Grid &grid) {
+        bool is_correct_orientation(const Grid &grid) {
             const auto node_1 = find_node(grid, 1, 47, 30);
             const auto [dx, dy] = node_1.get_offset();
 
-            const auto node_2 = find_node(grid, 2, 29,59);
-            const auto node_3 = find_node(grid, 3,56,35);
+            const auto node_2 = find_node(grid, 2, 29, 59);
+            const auto node_3 = find_node(grid, 3, 56, 35);
 
             return node_2.at_expected_position(dx, dy) && node_3.at_expected_position(dx, dy);
         }
 
-        Grid flip_grid (const Grid &grid) {
+        Grid flip_grid(const Grid &grid) {
             return grid | std::views::reverse | std::ranges::to<Grid>();
         }
 
-        Grid rotate_grid (const Grid &grid) {
+        Grid rotate_grid(const Grid &grid) {
             if (grid.empty()) {
                 return {};
             }
@@ -254,15 +242,12 @@ namespace aoc::day06 {
             return rotated;
         }
 
-        std::pair<std::size_t, std::size_t> find_2026 (const Grid &grid) {
+        std::pair<std::size_t, std::size_t> find_2026(const Grid &grid) {
             const auto node_1 = find_node(grid, 1, 47, 30);
-            const auto [dx, dy] = node_1.get_offset();
-
             const auto node_2026 = find_node(grid, 2026);
-            auto x = node_2026.x + dx;
-            auto y = node_2026.y + dy;
 
-            return std::make_pair(x, y);
+            const auto [dx, dy] = node_1.get_offset();
+            return {node_2026.x + dx, node_2026.y + dy};
         }
     } // namespace
 
@@ -270,20 +255,19 @@ namespace aoc::day06 {
         static constexpr auto input_path = "inputs/day06.txt";
         static constexpr auto example_path = "examples/day06.txt";
 
-        [[nodiscard]] static std::expected<Input, std::string>
+        [[nodiscard]] static std::expected<Grid, std::string>
         parse(const std::span<const std::string> lines) {
-            return lines | std::views::transform(parse_node_config) | collect_expected<Input>();
+            const auto config =
+                lines | std::views::transform(parse_node_config) | collect_expected<Config>();
+
+            return nodes_to_grid(connect_nodes(config.value()));
         }
 
-        [[nodiscard]] static std::int64_t part1(const Input &input) {
-            return find_center(nodes_to_grid(connect_nodes(input)));
-        }
+        [[nodiscard]] static std::int64_t part1(const Grid &grid) { return find_center(grid); }
 
-        [[nodiscard]] static std::pair<std::size_t, std::size_t> part2(const Input &input) {
-            const auto original = nodes_to_grid(connect_nodes(input));
-
+        [[nodiscard]] static std::pair<std::size_t, std::size_t> part2(const Grid &grid) {
             for (const bool flipped : {false, true}) {
-                auto candidate = flipped ? flip_grid(original) : original;
+                auto candidate = flipped ? flip_grid(grid) : grid;
 
                 for (int turn = 0; turn < 4; ++turn) {
                     if (is_correct_orientation(candidate)) {
