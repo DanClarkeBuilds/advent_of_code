@@ -1,5 +1,7 @@
 module;
 
+#include <cmath>
+#include <algorithm>
 #include <expected>
 #include <memory>
 #include <ranges>
@@ -12,8 +14,6 @@ module;
 #include <lexy/callback.hpp>
 #include <lexy/dsl.hpp>
 #include <lexy/input/string_input.hpp>
-
-#include "catch2/internal/catch_preprocessor.hpp"
 
 #ifdef AOC_TESTING
 #include <catch2/catch_test_macros.hpp>
@@ -35,11 +35,16 @@ namespace aoc::day06 {
         explicit NodeConfig(const int id, const std::vector<int> &links) : id(id), links(links) {}
     };
 
-    struct Node : public std::enable_shared_from_this<Node>{
+    struct Node : std::enable_shared_from_this<Node> {
         int id;
         std::set<std::shared_ptr<Node>> nodes;
+        bool claimed;
 
-        explicit Node(const int id) : id(id), nodes({}) {}
+        explicit Node(const int id) : id(id), nodes({}), claimed(false) {}
+
+        void claim() {
+            this->claimed = true;
+        }
 
         void link_node(const std::shared_ptr<Node> &link) {
             this->nodes.insert(link);
@@ -48,8 +53,9 @@ namespace aoc::day06 {
     };
 
     using Input = std::vector<NodeConfig>;
-    using Network = std::set<std::shared_ptr<Node>>;
-    using Grid = std::vector<std::vector<std::shared_ptr<Node>>>;
+    using Nodes = std::set<std::shared_ptr<Node>>;
+    using Row = std::vector<std::shared_ptr<Node>>;
+    using Grid = std::vector<Row>;
 
     namespace {
         namespace dsl = lexy::dsl;
@@ -76,13 +82,11 @@ namespace aoc::day06 {
             return std::move(result).value();
         }
 
-        Network connect_nodes(const Input &input) {
+        Nodes connect_nodes(const Input &input) {
             std::set<std::shared_ptr<Node>> nodes;
 
             auto find = [&nodes](auto &id) {
-                return std::ranges::find_if(nodes, [&id](auto& n) {
-                    return n->id == id;
-                });
+                return std::ranges::find_if(nodes, [&id](auto &n) { return n->id == id; });
             };
 
             for (auto config : input) {
@@ -107,8 +111,62 @@ namespace aoc::day06 {
             return nodes;
         }
 
-        Grid nodes_to_grid(std::set<std::shared_ptr<Node>>) {
+        Row find_first_row (const Nodes& nodes) {
+            const auto start = std::ranges::find_if(nodes, [](const auto &n) {
+                   return n->nodes.size() == 2;
+               });
+
+            if (start == nodes.end()) {
+                return {};
+            }
+
+            auto node = (*start);
+            std::shared_ptr<Node> previous;
+
+            Row row{node};
+            do {
+                for (const auto& link : node->nodes) {
+                    if (link != previous && link->nodes.size() < 4) { // is top row
+                        row.push_back(link);
+                        previous = node;
+                        node = link;
+                        break;
+                    }
+                }
+            } while (node->nodes.size() != 2);
+
+            return row;
+        }
+
+        Row find_row_below(const Row &nodes) {
+            Row row;
+
+            for (const auto &above : nodes) {
+                const auto below = std::ranges::find_if(above->nodes, [](const auto &n) {
+                    return !n->claimed;
+                });
+                if (below == above->nodes.end()) {
+                    break;
+                }
+                row.push_back(*below);
+            }
+
+            return row;
+        }
+
+        Grid nodes_to_grid(const Nodes &nodes) {
             Grid grid{};
+
+            auto row = find_first_row(nodes);
+
+            while (!row.empty()) {
+                for (const auto &node : row) {
+                    node->claim();
+                }
+
+                grid.push_back(std::move(row));
+                row = find_row_below(grid.back());
+            }
 
             return grid;
         }
@@ -127,7 +185,10 @@ namespace aoc::day06 {
             const auto nodes = connect_nodes(input);
             const auto grid = nodes_to_grid(nodes);
 
-            return 0;
+            const auto width = static_cast<std::size_t>(std::floor(grid.size() / 2));
+            const auto height = static_cast<std::size_t>(std::floor(grid.front().size() / 2));
+
+            return grid[height][width]->id;
         }
 
         [[nodiscard]] static std::int64_t part2(const Input &) {
@@ -146,8 +207,7 @@ namespace aoc::day06 {
     }
 
     TEST_CASE("day06 part1", "[day06][input]") {
-        SKIP("TODO: set the expected answer, then remove this SKIP.");
-        validate(Solution::part1).with_optional(Solution::input_path).equals(0);
+        validate(Solution::part1).with_optional(Solution::input_path).equals(680);
     }
 
     TEST_CASE("day06 part2 example", "[day06]") {
