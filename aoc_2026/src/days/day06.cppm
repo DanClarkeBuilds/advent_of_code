@@ -1,7 +1,7 @@
 module;
 
-#include <cmath>
 #include <algorithm>
+#include <cmath>
 #include <expected>
 #include <memory>
 #include <ranges>
@@ -42,13 +42,42 @@ namespace aoc::day06 {
 
         explicit Node(const int id) : id(id), nodes({}), claimed(false) {}
 
-        void claim() {
-            this->claimed = true;
-        }
+        void claim() { this->claimed = true; }
 
         void link_node(const std::shared_ptr<Node> &link) {
             this->nodes.insert(link);
             link->nodes.insert(shared_from_this());
+        }
+    };
+
+    struct PositionedNode {
+        std::shared_ptr<Node> node;
+
+        std::size_t x;
+        std::size_t y;
+
+        std::size_t expected_x;
+        std::size_t expected_y;
+
+        std::size_t width;
+        std::size_t height;
+
+        explicit PositionedNode(const std::shared_ptr<Node> &node, const std::size_t x,
+                                const std::size_t y, const std::size_t expected_x,
+                                const std::size_t expected_y, const std::size_t width,
+                                const std::size_t height)
+            : node(node), x(x), y(y), expected_x(expected_x), expected_y(expected_y), width(width),
+              height(height) {}
+
+        bool at_expected_position(const std::size_t offset_x, const std::size_t offset_y) const {
+            return this->x + offset_x == expected_x && this->y + offset_y == this->expected_y;
+        }
+
+        std::pair<std::size_t, std::size_t> get_offset() const {
+            return {
+                this->expected_x - this->x,
+                this->expected_y - this->y
+            };
         }
     };
 
@@ -111,10 +140,9 @@ namespace aoc::day06 {
             return nodes;
         }
 
-        Row find_first_row (const Nodes& nodes) {
-            const auto start = std::ranges::find_if(nodes, [](const auto &n) {
-                   return n->nodes.size() == 2;
-               });
+        Row find_first_row(const Nodes &nodes) {
+            const auto start =
+                std::ranges::find_if(nodes, [](const auto &n) { return n->nodes.size() == 2; });
 
             if (start == nodes.end()) {
                 return {};
@@ -125,7 +153,7 @@ namespace aoc::day06 {
 
             Row row{node};
             do {
-                for (const auto& link : node->nodes) {
+                for (const auto &link : node->nodes) {
                     if (link != previous && link->nodes.size() < 4) { // is top row
                         row.push_back(link);
                         previous = node;
@@ -142,9 +170,8 @@ namespace aoc::day06 {
             Row row;
 
             for (const auto &above : nodes) {
-                const auto below = std::ranges::find_if(above->nodes, [](const auto &n) {
-                    return !n->claimed;
-                });
+                const auto below =
+                    std::ranges::find_if(above->nodes, [](const auto &n) { return !n->claimed; });
                 if (below == above->nodes.end()) {
                     break;
                 }
@@ -170,6 +197,73 @@ namespace aoc::day06 {
 
             return grid;
         }
+
+        std::int64_t find_center(const Grid &grid) {
+            const auto width = static_cast<std::size_t>(std::floor(grid.size() / 2));
+            const auto height = static_cast<std::size_t>(std::floor(grid.front().size() / 2));
+
+            return grid[height][width]->id;
+        }
+
+        PositionedNode find_node(const Grid &grid, const int id, const std::size_t expected_x = 0,
+                                 const std::size_t expected_y = 0) {
+            const std::size_t height = grid.size();
+            const std::size_t width = grid.front().size();
+
+            for (std::size_t y = 0; y < height; ++y) {
+                for (std::size_t x = 0; x < width; ++x) {
+                    if (grid[y][x]->id == id) {
+                        return PositionedNode(grid[y][x], x, y, expected_x, expected_y, width,
+                                              height);
+                    }
+                }
+            }
+
+            return PositionedNode(nullptr, 0, 0, expected_x, expected_y, width, height);
+        }
+
+        bool is_correct_orientation (const Grid &grid) {
+            const auto node_1 = find_node(grid, 1, 47, 30);
+            const auto [dx, dy] = node_1.get_offset();
+
+            const auto node_2 = find_node(grid, 2, 29,59);
+            const auto node_3 = find_node(grid, 3,56,35);
+
+            return node_2.at_expected_position(dx, dy) && node_3.at_expected_position(dx, dy);
+        }
+
+        Grid flip_grid (const Grid &grid) {
+            return grid | std::views::reverse | std::ranges::to<Grid>();
+        }
+
+        Grid rotate_grid (const Grid &grid) {
+            if (grid.empty()) {
+                return {};
+            }
+
+            const auto height = grid.size();
+            const auto width = grid.front().size();
+            Grid rotated(width, Row(height));
+
+            for (std::size_t row = 0; row < height; ++row) {
+                for (std::size_t col = 0; col < width; ++col) {
+                    rotated[col][height - 1 - row] = grid[row][col];
+                }
+            }
+
+            return rotated;
+        }
+
+        std::pair<std::size_t, std::size_t> find_2026 (const Grid &grid) {
+            const auto node_1 = find_node(grid, 1, 47, 30);
+            const auto [dx, dy] = node_1.get_offset();
+
+            const auto node_2026 = find_node(grid, 2026);
+            auto x = node_2026.x + dx;
+            auto y = node_2026.y + dy;
+
+            return std::make_pair(x, y);
+        }
     } // namespace
 
     export struct Solution {
@@ -182,18 +276,24 @@ namespace aoc::day06 {
         }
 
         [[nodiscard]] static std::int64_t part1(const Input &input) {
-            const auto nodes = connect_nodes(input);
-            const auto grid = nodes_to_grid(nodes);
-
-            const auto width = static_cast<std::size_t>(std::floor(grid.size() / 2));
-            const auto height = static_cast<std::size_t>(std::floor(grid.front().size() / 2));
-
-            return grid[height][width]->id;
+            return find_center(nodes_to_grid(connect_nodes(input)));
         }
 
-        [[nodiscard]] static std::int64_t part2(const Input &) {
-            // TODO: solve part 2.
-            return 0;
+        [[nodiscard]] static std::pair<std::size_t, std::size_t> part2(const Input &input) {
+            const auto original = nodes_to_grid(connect_nodes(input));
+
+            for (const bool flipped : {false, true}) {
+                auto candidate = flipped ? flip_grid(original) : original;
+
+                for (int turn = 0; turn < 4; ++turn) {
+                    if (is_correct_orientation(candidate)) {
+                        return find_2026(candidate);
+                    }
+                    candidate = rotate_grid(candidate);
+                }
+            }
+
+            return {0, 0};
         }
     };
 
@@ -210,14 +310,8 @@ namespace aoc::day06 {
         validate(Solution::part1).with_optional(Solution::input_path).equals(680);
     }
 
-    TEST_CASE("day06 part2 example", "[day06]") {
-        SKIP("TODO: add the example and expected answer, then remove this SKIP.");
-        validate(Solution::part2).with(Solution::example_path).equals(0);
-    }
-
     TEST_CASE("day06 part2", "[day06][input]") {
-        SKIP("TODO: set the expected answer, then remove this SKIP.");
-        validate(Solution::part2).with_optional(Solution::input_path).equals(0);
+        validate(Solution::part2).with_optional(Solution::input_path).equals(std::pair(31, 49));
     }
 #endif
 } // namespace aoc::day06
