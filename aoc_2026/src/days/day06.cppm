@@ -58,18 +58,16 @@ namespace aoc::day06 {
     using Offset = std::pair<std::size_t, std::size_t>;
 
     struct PositionedNode {
-        std::shared_ptr<Node> node;
-
         std::size_t x;
         std::size_t y;
 
         std::size_t expected_x;
         std::size_t expected_y;
 
-        explicit PositionedNode(const std::shared_ptr<Node> &node, const std::size_t x,
+        explicit PositionedNode( const std::size_t x,
                                 const std::size_t y, const std::size_t expected_x,
                                 const std::size_t expected_y)
-            : node(node), x(x), y(y), expected_x(expected_x), expected_y(expected_y) {}
+            : x(x), y(y), expected_x(expected_x), expected_y(expected_y) {}
 
         bool at_expected_position(const std::size_t offset_x, const std::size_t offset_y) const {
             return this->x + offset_x == expected_x && this->y + offset_y == this->expected_y;
@@ -204,12 +202,12 @@ namespace aoc::day06 {
             for (std::size_t y = 0; y < grid.size(); ++y) {
                 for (std::size_t x = 0; x < grid.front().size(); ++x) {
                     if (grid[y][x]->id == id) {
-                        return PositionedNode(grid[y][x], x, y, expected_x, expected_y);
+                        return PositionedNode(x, y, expected_x, expected_y);
                     }
                 }
             }
 
-            return PositionedNode(nullptr, 0, 0, expected_x, expected_y);
+            return PositionedNode(0, 0, expected_x, expected_y);
         }
 
         bool is_correct_orientation(const Grid &grid) {
