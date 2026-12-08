@@ -22,39 +22,13 @@ module;
 export module aoc.day03;
 
 import aoc.pipes;
+import aoc.utils.coordinate;
 
 #ifdef AOC_TESTING
 import aoc.test;
 #endif
 
 namespace aoc::day03 {
-    struct Coordinate {
-        int x;
-        int y;
-
-        explicit Coordinate(const int x, const int y) : x{x}, y{y} {}
-
-        auto operator<=>(const Coordinate &) const = default;
-
-        Coordinate operator~() const { return Coordinate(this->y, -this->x); }
-
-        Coordinate operator-(const Coordinate &other) const { return Coordinate{*this} -= other; }
-
-        Coordinate &operator+=(const Coordinate &other) {
-            x += other.x;
-            y += other.y;
-            return *this;
-        }
-
-        Coordinate &operator-=(const Coordinate &other) {
-            x -= other.x;
-            y -= other.y;
-            return *this;
-        }
-
-        Coordinate operator+(const Coordinate &other) const { return Coordinate{*this} += other; }
-    };
-
     struct Input {
         std::vector<Coordinate> coordinates;
         std::vector<unsigned char> occupied;

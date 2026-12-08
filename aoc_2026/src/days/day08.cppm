@@ -24,14 +24,13 @@ namespace aoc::day08 {
         std::size_t length;
 
         explicit Input(const std::string &seed, const std::string &start, const std::string &length)
-            : seed(seed), start(std::stoll(start)),
-              length(std::stoul(length)) {}
+            : seed(seed), start(std::stoll(start)), length(std::stoul(length)) {}
     };
 
     namespace {
         constexpr std::int64_t omega_barrier = 100'000'000'000'000;
 
-        std::string extract_value(const std::string& line) {
+        std::string extract_value(const std::string &line) {
             return (line | std::views::split(' ') | std::ranges::to<std::vector<std::string>>())
                 .back();
         }
@@ -62,8 +61,10 @@ namespace aoc::day08 {
             auto root = static_cast<std::int64_t>(
                 (std::sqrt(8.0L * static_cast<long double>(value) + 1) - 1) / 2);
 
-            while (トライアンギュラー(root) > value) --root;          // sqrt rounded too high
-            while (トライアンギュラー(root + 1) <= value) ++root;     // sqrt rounded too low
+            while (トライアンギュラー(root) > value)
+                --root; // sqrt rounded too high
+            while (トライアンギュラー(root + 1) <= value)
+                ++root; // sqrt rounded too low
 
             return root;
         }
