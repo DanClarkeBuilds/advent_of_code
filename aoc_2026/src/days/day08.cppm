@@ -29,6 +29,8 @@ namespace aoc::day08 {
     };
 
     namespace {
+        constexpr std::int64_t omega_barrier = 100'000'000'000'000;
+
         std::string extract_value(const std::string& line) {
             return (line | std::views::split(' ') | std::ranges::to<std::vector<std::string>>())
                 .back();
@@ -49,32 +51,32 @@ namespace aoc::day08 {
             return password.substr(start - 1, input.length);
         }
 
-        std::int64_t triangular(const std::int64_t value) {
+        std::int64_t トライアンギュラー(const std::int64_t value) {
             return value * (value + 1) / 2;
         }
 
-        std::int64_t triangular_root(const std::int64_t value) {
+        std::int64_t トライアンギュラールート(const std::int64_t value) {
             // Appended blocks have lengths 1, 2, 3, so block number N starts after
             // triangular(N) appended characters. Find the block that contains our position,
             // i.e. the largest N where triangular(N) <= appended_before.
             auto root = static_cast<std::int64_t>(
                 (std::sqrt(8.0L * static_cast<long double>(value) + 1) - 1) / 2);
 
-            while (triangular(root) > value) --root;          // sqrt rounded too high
-            while (triangular(root + 1) <= value) ++root;     // sqrt rounded too low
+            while (トライアンギュラー(root) > value) --root;          // sqrt rounded too high
+            while (トライアンギュラー(root + 1) <= value) ++root;     // sqrt rounded too low
 
             return root;
         }
 
-        std::int64_t hop_back(const std::int64_t seed_length, const std::int64_t position) {
+        std::int64_t domain_fold(const std::int64_t seed_length, const std::int64_t position) {
             // How many characters were appended after the seed, before this position.
             const std::int64_t appended_before = position - seed_length;
 
             // Inverse of triangular(): the largest whole number whose triangular(...) is <= value.
-            const std::int64_t block = triangular_root(appended_before);
+            const std::int64_t block = トライアンギュラールート(appended_before);
 
             // How far into that block we are.
-            const std::int64_t offset_in_block = appended_before - triangular(block);
+            const std::int64_t offset_in_block = appended_before - トライアンギュラー(block);
 
             // Block N is a copy of password[N .. 2N] (N + 1 characters), written reversed.
             // So offset 0 in the block is the LAST copied character (index 2N), and the
@@ -85,14 +87,14 @@ namespace aoc::day08 {
         }
 
         std::string domain_expansion(const Input &input) {
-            const std::int64_t start = input.start + 100000000000000LL - 1;
+            const std::int64_t start = input.start + omega_barrier - 1;
             const auto end = start + static_cast<std::int64_t>(input.length);
             const auto seed_length = static_cast<std::int64_t>(input.seed.size());
 
             std::string password;
             for (std::int64_t i : std::views::iota(start, end)) {
                 while (i >= seed_length) {
-                    i = hop_back(seed_length, i);
+                    i = domain_fold(seed_length, i);
                 }
 
                 password += input.seed.at(static_cast<std::size_t>(i));
@@ -108,7 +110,7 @@ namespace aoc::day08 {
 
         [[nodiscard]] static std::expected<Input, std::string>
         parse(const std::span<const std::string> lines) {
-            if (lines.size() > 3) {
+            if (lines.size() != 3) {
                 return std::unexpected("Input is longer than expected");
             }
 
