@@ -1,6 +1,6 @@
 module;
 
-#include <cstdint>
+#include <cmath>
 #include <expected>
 #include <ranges>
 #include <span>
@@ -24,12 +24,12 @@ namespace aoc::day08 {
         std::size_t length;
 
         explicit Input(const std::string &seed, const std::string &start, const std::string &length)
-            : seed(seed), start(static_cast<std::int64_t>(std::stoi(start))),
-              length(static_cast<std::size_t>(std::stoi(length))) {}
+            : seed(seed), start(std::stoll(start)),
+              length(std::stoul(length)) {}
     };
 
     namespace {
-        std::string extract_value(std::string line) {
+        std::string extract_value(const std::string& line) {
             return (line | std::views::split(' ') | std::ranges::to<std::vector<std::string>>())
                 .back();
         }
@@ -37,9 +37,10 @@ namespace aoc::day08 {
         std::string anticryptography(const Input &input) {
             std::string password = input.seed;
             const auto start = static_cast<std::size_t>(input.start);
+            const auto end = start + input.length;
 
             std::size_t i = 0;
-            while (password.size() < start + input.length) {
+            while (password.size() < end) {
                 password += password.substr(i, i + 1) | std::views::reverse |
                             std::ranges::to<std::string>();
                 i++;
@@ -48,23 +49,42 @@ namespace aoc::day08 {
             return password.substr(start - 1, input.length);
         }
 
-        std::int64_t find_origin(std::int64_t length, const std::int64_t pos) {
-            std::int64_t at = 1;
-
-            // Count appended blocks of lengths 1, 2, 3, ... until one contains pos.
-            while (true) {
-                if (length - 1 >= pos) {
-                    // at holds the next block length. The source slice starts at 'at - 2'.
-                    // Reversal maps the distance from the block's end (length - 1 - pos)
-                    // to the same offset from the start of the source slice.
-                    return at - 2 + length - pos - 1;
-                }
-
-                length += at++;
-            }
+        std::int64_t triangular(const std::int64_t value) {
+            return value * (value + 1) / 2;
         }
 
-        std::string domain_expansion (const Input &input) {
+        std::int64_t triangular_root(const std::int64_t value) {
+            // Appended blocks have lengths 1, 2, 3, so block number N starts after
+            // triangular(N) appended characters. Find the block that contains our position,
+            // i.e. the largest N where triangular(N) <= appended_before.
+            auto root = static_cast<std::int64_t>(
+                (std::sqrt(8.0L * static_cast<long double>(value) + 1) - 1) / 2);
+
+            while (triangular(root) > value) --root;          // sqrt rounded too high
+            while (triangular(root + 1) <= value) ++root;     // sqrt rounded too low
+
+            return root;
+        }
+
+        std::int64_t hop_back(const std::int64_t seed_length, const std::int64_t position) {
+            // How many characters were appended after the seed, before this position.
+            const std::int64_t appended_before = position - seed_length;
+
+            // Inverse of triangular(): the largest whole number whose triangular(...) is <= value.
+            const std::int64_t block = triangular_root(appended_before);
+
+            // How far into that block we are.
+            const std::int64_t offset_in_block = appended_before - triangular(block);
+
+            // Block N is a copy of password[N .. 2N] (N + 1 characters), written reversed.
+            // So offset 0 in the block is the LAST copied character (index 2N), and the
+            // last offset (N) is the first copied character (index N).
+            const std::int64_t source_start = block;
+            const std::int64_t last_offset = block; // block has block + 1 characters
+            return source_start + (last_offset - offset_in_block);
+        }
+
+        std::string domain_expansion(const Input &input) {
             const std::int64_t start = input.start + 100000000000000LL - 1;
             const auto end = start + static_cast<std::int64_t>(input.length);
             const auto seed_length = static_cast<std::int64_t>(input.seed.size());
@@ -72,7 +92,7 @@ namespace aoc::day08 {
             std::string password;
             for (std::int64_t i : std::views::iota(start, end)) {
                 while (i >= seed_length) {
-                    i = find_origin(seed_length, i);
+                    i = hop_back(seed_length, i);
                 }
 
                 password += input.seed.at(static_cast<std::size_t>(i));
