@@ -64,17 +64,17 @@ namespace aoc::day06 {
         std::size_t expected_x;
         std::size_t expected_y;
 
-        explicit PositionedNode( const std::size_t x,
-                                const std::size_t y, const std::size_t expected_x,
-                                const std::size_t expected_y)
+        explicit PositionedNode(const std::size_t x, const std::size_t y,
+                                const std::size_t expected_x, const std::size_t expected_y)
             : x(x), y(y), expected_x(expected_x), expected_y(expected_y) {}
 
         Offset get_offset() const {
             return {this->expected_x - this->x, this->expected_y - this->y};
         }
 
-        bool at_expected_position(const Offset& offset) const {
-            return this->x + offset.first == expected_x && this->y + offset.second == this->expected_y;
+        bool at_expected_position(const Offset &offset) const {
+            return this->x + offset.first == expected_x &&
+                   this->y + offset.second == this->expected_y;
         }
     };
 
